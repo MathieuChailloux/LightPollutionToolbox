@@ -19,14 +19,19 @@
  *                                                                         *
  ***************************************************************************/
 """
+import threading
 from functools import partial
+from os import path
 
 from qgis.PyQt.QtWidgets import QFileDialog
 from qgis.core import (
     QgsApplication,
     QgsProject,
+    QgsMapLayer,
     QgsProcessing,
     QgsProcessingAlgRunnerTask,
+    QgsProcessingFeedback,
+    QgsProcessingParameterEnum,
     QgsVectorFileWriter,
     QgsMapLayerProxyModel
 )
@@ -41,6 +46,64 @@ from ..algs.LightPollutionToolbox_provider import (
 )
 from ..algs.radiance_to_points import RadianceToPoints
 
+class BufferedFeedback(QgsProcessingFeedback):
+    """Feedback utilisable depuis un thread de tache : il ne touche pas a l'interface.
+
+    Les messages sont gardes en memoire, puis rejoues sur un autre feedback
+    (celui de l'interface) avec flush(), depuis le thread principal.
+    """
+
+    def __init__(self):
+        super().__init__()
+        self._lock = threading.Lock()
+        self._messages = []
+
+    def _add(self, method, message):
+        with self._lock:
+            self._messages.append((method, message))
+
+    def pushInfo(self, info):
+        self._add("pushInfo", info)
+
+    def pushWarning(self, warning):
+        self._add("pushWarning", warning)
+
+    def pushDebugInfo(self, info):
+        self._add("pushDebugInfo", info)
+
+    def pushCommandInfo(self, info):
+        self._add("pushCommandInfo", info)
+
+    def pushConsoleInfo(self, info):
+        self._add("pushConsoleInfo", info)
+
+    def reportError(self, error, fatalError=False):
+        # GDAL ecrit ses avertissements sur stderr : Processing les transmet comme des erreurs
+        if str(error).lstrip().startswith("Warning"):
+            self._add("pushWarning", error)
+        else:
+            self._add("reportError", error)
+
+    def clearMessages(self):
+        with self._lock:
+            self._messages = []
+
+    def flush(self, target):
+        """Rejoue les messages recus sur `target` puis vide le tampon (thread principal uniquement)."""
+        with self._lock:
+            messages, self._messages = self._messages, []
+        for method, message in messages:
+            try:
+                getattr(target, method)(message)
+            except Exception:
+                # Le feedback de l'interface peut lever une exception sur reportError :
+                # on garde le message dans le journal sans interrompre la suite du traitement
+                try:
+                    target.pushWarning(str(message))
+                except Exception:
+                    pass
+
+
 class ControllerConnector():
 
     IND_FIELD_POL = 'indice_pol'
@@ -53,12 +116,17 @@ class ControllerConnector():
     LIGHT_POINTS = 'LightPoints'
     # suffixe des widgets de l'onglet 'Medium resolution visibility'
     SUFFIX_MR = '_MR'
-    FIELD_STYLE = '_mean'
-    LAST_BOUNDS_VALUE = 50
+    # Type d'entree du viewshed par onglet (index dans LightPointsViewshed.INPUT_TYPES)
+    INPUT_TYPE_HIGH_RES = 0
+    INPUT_TYPE_MEDIUM_RES = 1
     
     def __init__(self,dlg):
         self.dlg = dlg
         self.dlg.progressBar.setValue(0)
+        
+        # Feedback utilise par les taches (thread secondaire) : les messages sont affiches a la fin
+        self.taskFeedback = BufferedFeedback()
+        self.taskFeedback.progressChanged.connect(self.onTaskProgress)
         
         self.dlg.pushCancelButton.clicked.connect(self.onCancelClicked)
         
@@ -114,11 +182,13 @@ class ControllerConnector():
             self._w("extentFileViewshed", suffix).clicked.connect(partial(self.select_file, "vector", self._w("mMapLayerComboBoxExtentViewshed", suffix)))
             self._w("lightPointsFile", suffix).clicked.connect(partial(self.select_file, "vector", self._w("mMapLayerComboBoxLightPoints", suffix)))
             self._w("rasterFileMNS", suffix).clicked.connect(partial(self.select_file, "raster", self._w("mMapLayerComboBoxMNS", suffix)))
-            self._w("rasterBatiVegeFileViewshed", suffix).clicked.connect(partial(self.select_file, "raster", self._w("mMapLayerComboBoxRasterBatiVegeViewshed", suffix)))
+            if suffix != self.SUFFIX_MR:  # pas de raster bati/vegetation dans l'onglet Medium resolution
+                self._w("rasterBatiVegeFileViewshed", suffix).clicked.connect(partial(self.select_file, "raster", self._w("mMapLayerComboBoxRasterBatiVegeViewshed", suffix)))
             self._w("mMapLayerComboBoxExtentViewshed", suffix).setFilters(QgsMapLayerProxyModel.Filter.PolygonLayer)
             self._w("mMapLayerComboBoxLightPoints", suffix).setFilters(QgsMapLayerProxyModel.Filter.PointLayer)
             self._w("mMapLayerComboBoxMNS", suffix).setFilters(QgsMapLayerProxyModel.Filter.RasterLayer)
-            self._w("mMapLayerComboBoxRasterBatiVegeViewshed", suffix).setFilters(QgsMapLayerProxyModel.Filter.RasterLayer)
+            if suffix != self.SUFFIX_MR:
+                self._w("mMapLayerComboBoxRasterBatiVegeViewshed", suffix).setFilters(QgsMapLayerProxyModel.Filter.RasterLayer)
             self._w("mMapLayerComboBoxLightPoints", suffix).layerChanged.connect(partial(self.setInLayerFromCombo, self._w("mMapLayerComboBoxLightPoints", suffix), self._w("mFieldComboBoxLightSource", suffix), defaultField=None))
             self._w("mMapLayerComboBoxLightPoints", suffix).layerChanged.connect(partial(self.setInLayerFromCombo, self._w("mMapLayerComboBoxLightPoints", suffix), self._w("mFieldComboBoxRadius", suffix), defaultField=None))
             # Update pour initialiser les valeurs des champs
@@ -159,7 +229,7 @@ class ControllerConnector():
         
     def onPbRunRadianceClicked(self):
         self.togglePushButton(False)
-        self.dlg.context.setFeedback(self.dlg.feedback)
+        self.dlg.context.setFeedback(self.taskFeedback)
         
         out_path_vector = QgsProcessing.TEMPORARY_OUTPUT
         if self.dlg.outFileVectorRadiance.filePath():
@@ -198,16 +268,15 @@ class ControllerConnector():
                        StatisticsRadianceGrid.OUTPUT_RASTER_RADIANCE : out_path_raster}
         
         alg = QgsApplication.processingRegistry().algorithmById("LPT:StatisticsRadianceGrid")
-        self.dlg.feedback.pushInfo("alg {}".format(alg.name()))
-        self.dlg.feedback.pushInfo("parameters {}".format(parameters))
-        self.task = QgsProcessingAlgRunnerTask(alg, parameters, self.dlg.context, self.dlg.feedback)
+        self.logAlgorithmParameters(alg, parameters)
+        self.task = QgsProcessingAlgRunnerTask(alg, parameters, self.dlg.context, self.taskFeedback)
         self.task.executed.connect(partial(self.task_finished, self.dlg.context, self.RADIANCE))
         QgsApplication.taskManager().addTask(self.task)
 
     
     def onPbRunBlueEmissionClicked(self):
         self.togglePushButton(False)
-        self.dlg.context.setFeedback(self.dlg.feedback)
+        self.dlg.context.setFeedback(self.taskFeedback)
         
         out_path_vector = QgsProcessing.TEMPORARY_OUTPUT
         if self.dlg.outFileVectorBlue.filePath():
@@ -242,16 +311,15 @@ class ControllerConnector():
                        StatisticsBlueEmissionGrid.OUTPUT_STAT_CALC : out_path_vector}
         
         alg = QgsApplication.processingRegistry().algorithmById("LPT:StatisticsBlueEmissionGrid")
-        self.dlg.feedback.pushInfo("alg {}".format(alg.name()))
-        self.dlg.feedback.pushInfo("parameters {}".format(parameters))
-        self.task = QgsProcessingAlgRunnerTask(alg, parameters, self.dlg.context, self.dlg.feedback)
+        self.logAlgorithmParameters(alg, parameters)
+        self.task = QgsProcessingAlgRunnerTask(alg, parameters, self.dlg.context, self.taskFeedback)
         self.task.executed.connect(partial(self.task_finished, self.dlg.context, self.BLUE_EMISSION))
         QgsApplication.taskManager().addTask(self.task)
 
 
     def onPbRunMNSClicked(self):
         self.togglePushButton(False)
-        self.dlg.context.setFeedback(self.dlg.feedback)
+        self.dlg.context.setFeedback(self.taskFeedback)
         
         out_path_raster_MNS = QgsProcessing.TEMPORARY_OUTPUT
         if self.dlg.outputRasterMNS.filePath():
@@ -285,14 +353,15 @@ class ControllerConnector():
                        CalculMNS.OUTPUT_RASTER_BATI : out_path_raster_bati_vege}
         
         alg = QgsApplication.processingRegistry().algorithmById("LPT:CalculMNS")
-        self.task = QgsProcessingAlgRunnerTask(alg, parameters, self.dlg.context, self.dlg.feedback)
+        self.logAlgorithmParameters(alg, parameters)
+        self.task = QgsProcessingAlgRunnerTask(alg, parameters, self.dlg.context, self.taskFeedback)
         self.task.executed.connect(partial(self.task_finished, self.dlg.context, self.MNS))
         QgsApplication.taskManager().addTask(self.task)
         
    
     def onPbRunViewshedClicked(self, suffix):
         self.togglePushButton(False)
-        self.dlg.context.setFeedback(self.dlg.feedback)
+        self.dlg.context.setFeedback(self.taskFeedback)
         
         out_path_raster_viewshed = QgsProcessing.TEMPORARY_OUTPUT
         if self._w("outputRasterViewshed", suffix).filePath():
@@ -301,7 +370,10 @@ class ControllerConnector():
         in_extent_zone = self._w("mMapLayerComboBoxExtentViewshed", suffix).currentLayer()
         in_light_points = self._w("mMapLayerComboBoxLightPoints", suffix).currentLayer()
         in_raster_mns = self._w("mMapLayerComboBoxMNS", suffix).currentLayer()
-        in_raster_bati_vege = self._w("mMapLayerComboBoxRasterBatiVegeViewshed", suffix).currentLayer()
+        # pas de raster bati/vegetation dans l'onglet Medium resolution visibility
+        in_raster_bati_vege = None
+        if suffix != self.SUFFIX_MR:
+            in_raster_bati_vege = self._w("mMapLayerComboBoxRasterBatiVegeViewshed", suffix).currentLayer()
         
         height_observer_value = self._w("observerHeightValue", suffix).value()
         height_light_source_field = self._w("mFieldComboBoxLightSource", suffix).currentField()
@@ -314,7 +386,6 @@ class ControllerConnector():
         self.taskRun = True
         parameters = { LightPointsViewshed.EXTENT_ZONE : in_extent_zone,
                        LightPointsViewshed.LIGHT_PTS_INPUT : in_light_points,
-                       LightPointsViewshed.INPUT_TYPE : 1 if (suffix == self.SUFFIX_MR) else 0,
                        LightPointsViewshed.OBSERVER_HEIGHT : height_observer_value,
                        LightPointsViewshed.LIGHT_SOURCE_HEIGHT_FIELD : height_light_source_field,
                        LightPointsViewshed.LIGHT_SOURCE_HEIGHT : height_light_source_value,
@@ -327,17 +398,16 @@ class ControllerConnector():
                        LightPointsViewshed.REFRACTION : 0.13,
                        LightPointsViewshed.OPERATOR :0,
                        LightPointsViewshed.OUTPUT : out_path_raster_viewshed}
-
+        
         alg = QgsApplication.processingRegistry().algorithmById("LPT:LightPointsViewshed")
-        self.dlg.feedback.pushInfo("alg {}".format(alg.name()))
-        self.dlg.feedback.pushInfo("parameters {}".format(parameters))
-        self.task = QgsProcessingAlgRunnerTask(alg, parameters, self.dlg.context, self.dlg.feedback)
+        self.logAlgorithmParameters(alg, parameters)
+        self.task = QgsProcessingAlgRunnerTask(alg, parameters, self.dlg.context, self.taskFeedback)
         self.task.executed.connect(partial(self.task_finished, self.dlg.context, self.MNS))
         QgsApplication.taskManager().addTask(self.task)
     
     def onPbRunNbLightClicked(self, suffix):
         self.togglePushButton(False)
-        self.dlg.context.setFeedback(self.dlg.feedback)
+        self.dlg.context.setFeedback(self.taskFeedback)
         
         out_path_vector = QgsProcessing.TEMPORARY_OUTPUT
         if self._w("outputFileNbLight", suffix).filePath():
@@ -349,7 +419,9 @@ class ControllerConnector():
         in_extent_zone = self._w("mMapLayerComboBoxExtentNbLight", suffix).currentLayer()
         in_raster_viewshed = self._w("mMapLayerComboBoxViewshedResult", suffix).currentLayer()
         in_raster_bati_vege = self._w("mMapLayerComboBoxRasterBatiVege", suffix).currentLayer()
-        self.LAST_BOUNDS_VALUE = self._w("lastBoundsValue", suffix).value()
+        # Type d'entree du viewshed fixe selon l'onglet (index dans LightPointsViewshed.INPUT_TYPES)
+        input_type = self.INPUT_TYPE_MEDIUM_RES if suffix == self.SUFFIX_MR else self.INPUT_TYPE_HIGH_RES
+        self.nbLightInputType = input_type  # utilise pour choisir le style dans task_finished
         mask_height = self._w("maskHeightValue", suffix).value()
         grid_size = self._w("gridSizeNbLight", suffix).value()
         type_grid = self._w("gridTypeNbLight", suffix).currentIndex()
@@ -369,21 +441,20 @@ class ControllerConnector():
                        AnalyseVisibilityLightSources.DIM_GRID: grid_size,
                        AnalyseVisibilityLightSources.TYPE_GRID: type_grid,
                        AnalyseVisibilityLightSources.MASK_HEIGHT: mask_height,
-                       AnalyseVisibilityLightSources.LAST_BOUNDS: self.LAST_BOUNDS_VALUE,
+                       AnalyseVisibilityLightSources.INPUT_TYPE: input_type,
                        AnalyseVisibilityLightSources.OUTPUT_NB_SRC_RASTER: out_path_raster,
                        AnalyseVisibilityLightSources.OUTPUT_NB_SRC_VIS: out_path_vector}
         
         alg = QgsApplication.processingRegistry().algorithmById("LPT:AnalyseVisibilityLightSources")
-        self.dlg.feedback.pushInfo("alg {}".format(alg.name()))
-        self.dlg.feedback.pushInfo("parameters {}".format(parameters))
-        self.task = QgsProcessingAlgRunnerTask(alg, parameters, self.dlg.context, self.dlg.feedback)
+        self.logAlgorithmParameters(alg, parameters)
+        self.task = QgsProcessingAlgRunnerTask(alg, parameters, self.dlg.context, self.taskFeedback)
         self.task.executed.connect(partial(self.task_finished, self.dlg.context, self.NB_LIGHT_SOURCES))
         QgsApplication.taskManager().addTask(self.task)
    
    
     def onPbRunLightPointsClicked(self):
         self.togglePushButton(False)
-        self.dlg.context.setFeedback(self.dlg.feedback)
+        self.dlg.context.setFeedback(self.taskFeedback)
         
         out_path_vector = QgsProcessing.TEMPORARY_OUTPUT
         if self.dlg.outputLightPoints_MR.filePath():
@@ -401,9 +472,8 @@ class ControllerConnector():
                        RadianceToPoints.OUTPUT_VECTOR : out_path_vector}
         
         alg = QgsApplication.processingRegistry().algorithmById("LPT:RadianceToPoints")
-        self.dlg.feedback.pushInfo("alg {}".format(alg.name()))
-        self.dlg.feedback.pushInfo("parameters {}".format(parameters))
-        self.task = QgsProcessingAlgRunnerTask(alg, parameters, self.dlg.context, self.dlg.feedback)
+        self.logAlgorithmParameters(alg, parameters)
+        self.task = QgsProcessingAlgRunnerTask(alg, parameters, self.dlg.context, self.taskFeedback)
         self.task.executed.connect(partial(self.task_finished, self.dlg.context, self.LIGHT_POINTS))
         QgsApplication.taskManager().addTask(self.task)
    
@@ -418,6 +488,11 @@ class ControllerConnector():
             stackedGrid.setCurrentWidget(widgetGrid)
 
     
+    def onTaskProgress(self, progress):
+        """Transmet la progression de la tache a l'interface (appele dans le thread principal)."""
+        self.dlg.feedback.setProgress(progress)
+    
+    
     def onCancelClicked(self):
         if self.taskRun:
             self.task.cancel()
@@ -426,6 +501,33 @@ class ControllerConnector():
             self.togglePushButton(True)
             self.dlg.close()
          
+    
+    def formatParameterValue(self, definition, value):
+        """Texte lisible d'une valeur de parametre pour le journal."""
+        if value is None:
+            return "(none)"
+        if isinstance(value, QgsMapLayer):
+            return "%s [%s]" % (value.name(), value.source())
+        if isinstance(definition, QgsProcessingParameterEnum) and isinstance(value, int):
+            options = definition.options()
+            if 0 <= value < len(options):
+                return "%s (%s)" % (value, options[value])
+        return str(value)
+    
+    
+    def logAlgorithmParameters(self, alg, parameters):
+        """Ecrit dans le journal l'algorithme appele et les parametres utilises."""
+        feedback = self.dlg.feedback
+        feedback.pushInfo("")
+        feedback.pushInfo("=== %s (%s) ===" % (alg.displayName(), alg.id()))
+        for definition in alg.parameterDefinitions():
+            name = definition.name()
+            if name in parameters:
+                text = self.formatParameterValue(definition, parameters[name])
+            else:
+                text = "%s (default)" % self.formatParameterValue(definition, definition.defaultValue())
+            feedback.pushInfo("%s [%s] : %s" % (definition.description(), name, text))
+    
     
     def testRemoveLayer(self, layer_path):
         # Remove layer if existe
@@ -498,6 +600,8 @@ class ControllerConnector():
      
      
     def task_finished(self, context, indicator, successful, results):
+        # Affiche dans le journal les messages recus pendant l'execution de la tache
+        self.taskFeedback.flush(self.dlg.feedback)
         if self.task.isCanceled():
             self.dlg.progressBar.setValue(0)
             self.dlg.feedback.pushWarning("Treatement canceled")
@@ -521,9 +625,16 @@ class ControllerConnector():
                     if ".tif" not in results[outputkey]:
                         styles.setCustomClassesInd_Pol_Category(output_layer, self.IND_FIELD_POL, self.CLASS_BOUNDS_IND_POL)
                 elif indicator == self.NB_LIGHT_SOURCES:
-                    if ".tif" not in results[outputkey]:
-                        bounds = styles.getQuantileBounds(output_layer, self.FIELD_STYLE, lastBounds=self.LAST_BOUNDS_VALUE)
-                        styles.setCustomClassesInd_Pol_Graduate(output_layer, self.FIELD_STYLE, bounds)
+                    # Le style est applique ici sur la couche ajoutee au projet : celui de postProcessAlgorithm
+                    # est applique a une autre instance de la couche (chargee dans le contexte) et n'est pas enregistre
+                    if ".tif" not in results[outputkey] and output_layer.isValid():
+                        qml_name = AnalyseVisibilityLightSources.INPUT_TYPE_QML[self.nbLightInputType]
+                        qml_path = path.join(path.dirname(path.dirname(__file__)), 'assets', qml_name)
+                        msg, ok = output_layer.loadNamedStyle(qml_path)
+                        if not ok:
+                            self.dlg.feedback.pushWarning("Could not apply style %s: %s" % (qml_path, msg))
+                        output_layer.triggerRepaint()
+                        output_layer.emitStyleChanged()
         else: # FAIL
              self.dlg.feedback.pushWarning("Treatement failed")
              self.dlg.tabWidget.setCurrentWidget(self.dlg.tabLog)

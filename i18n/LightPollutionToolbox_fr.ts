@@ -269,32 +269,32 @@
 <context>
     <name>CreateMeshAlgorithm</name>
     <message>
-        <location filename="../algs/DSFLI/mkReporting_algs.py" line="243"/>
+        <location filename="../algs/DSFLI/mkReporting_algs.py" line="238"/>
         <source>Create Mesh Layer</source>
         <translation type="unfinished">Créer une couche de maillage</translation>
     </message>
     <message>
-        <location filename="../algs/DSFLI/mkReporting_algs.py" line="247"/>
+        <location filename="../algs/DSFLI/mkReporting_algs.py" line="242"/>
         <source>Utils DSFLI</source>
         <translation type="unfinished">Utils DSFLI</translation>
     </message>
     <message>
-        <location filename="../algs/DSFLI/mkReporting_algs.py" line="254"/>
+        <location filename="../algs/DSFLI/mkReporting_algs.py" line="249"/>
         <source>Extent layer</source>
         <translation type="unfinished">Couche d&apos;étendue</translation>
     </message>
     <message>
-        <location filename="../algs/DSFLI/mkReporting_algs.py" line="258"/>
+        <location filename="../algs/DSFLI/mkReporting_algs.py" line="253"/>
         <source>Mesh size (in georeferenced units, meters by default)</source>
         <translation type="unfinished">Taille du Mailliage (en unités géoréférencées, mètres par défaut)</translation>
     </message>
     <message>
-        <location filename="../algs/DSFLI/mkReporting_algs.py" line="264"/>
+        <location filename="../algs/DSFLI/mkReporting_algs.py" line="259"/>
         <source>Output CRS</source>
         <translation type="unfinished">Projection de sortie</translation>
     </message>
     <message>
-        <location filename="../algs/DSFLI/mkReporting_algs.py" line="270"/>
+        <location filename="../algs/DSFLI/mkReporting_algs.py" line="265"/>
         <source>Output layer</source>
         <translation type="unfinished">Couche de sortie</translation>
     </message>
@@ -675,7 +675,7 @@
         <translation type="obsolete">Zone d&apos;étude [optionnel]</translation>
     </message>
     <message>
-        <location filename="../ui/Interface_dialog_base.py" line="1363"/>
+        <location filename="../ui/Interface_dialog_base.py" line="1348"/>
         <source>Browse</source>
         <translation type="unfinished">Parcourir</translation>
     </message>
@@ -695,47 +695,47 @@
         <translation type="obsolete">Diamètre de la maille</translation>
     </message>
     <message>
-        <location filename="../ui/Interface_dialog_base.py" line="1370"/>
+        <location filename="../ui/Interface_dialog_base.py" line="1355"/>
         <source>Grid Type</source>
         <translation type="unfinished">Type de maille</translation>
     </message>
     <message>
-        <location filename="../ui/Interface_dialog_base.py" line="1374"/>
+        <location filename="../ui/Interface_dialog_base.py" line="1359"/>
         <source>Hexagon</source>
         <translation type="unfinished">Hexagone</translation>
     </message>
     <message>
-        <location filename="../ui/Interface_dialog_base.py" line="1372"/>
+        <location filename="../ui/Interface_dialog_base.py" line="1357"/>
         <source>Rectangle</source>
         <translation type="unfinished">Rectangle</translation>
     </message>
     <message>
-        <location filename="../ui/Interface_dialog_base.py" line="1373"/>
+        <location filename="../ui/Interface_dialog_base.py" line="1358"/>
         <source>Diamond</source>
         <translation type="unfinished">Losange</translation>
     </message>
     <message>
-        <location filename="../ui/Interface_dialog_base.py" line="1228"/>
+        <location filename="../ui/Interface_dialog_base.py" line="1216"/>
         <source>Statistics Radiance Output</source>
         <translation type="unfinished">Sortie Statistiques Radiance</translation>
     </message>
     <message>
-        <location filename="../ui/Interface_dialog_base.py" line="1230"/>
+        <location filename="../ui/Interface_dialog_base.py" line="1218"/>
         <source>Raster total Radiance Output</source>
         <translation type="unfinished">Sortie Raster Radiance totale</translation>
     </message>
     <message>
-        <location filename="../ui/Interface_dialog_base.py" line="1381"/>
+        <location filename="../ui/Interface_dialog_base.py" line="1366"/>
         <source>Run</source>
         <translation type="unfinished">Exécuter</translation>
     </message>
     <message>
-        <location filename="../ui/Interface_dialog_base.py" line="1366"/>
+        <location filename="../ui/Interface_dialog_base.py" line="1351"/>
         <source>Import Grid</source>
         <translation type="unfinished">Importer une maille</translation>
     </message>
     <message>
-        <location filename="../ui/Interface_dialog_base.py" line="1367"/>
+        <location filename="../ui/Interface_dialog_base.py" line="1352"/>
         <source>Create Grid</source>
         <translation type="unfinished">Créer une maille</translation>
     </message>
@@ -745,12 +745,12 @@
         <translation type="obsolete">Statistiques de Radiance</translation>
     </message>
     <message>
-        <location filename="../ui/Interface_dialog_base.py" line="1257"/>
+        <location filename="../ui/Interface_dialog_base.py" line="1245"/>
         <source>Statistics Blue Emission Output</source>
         <translation type="unfinished">Sortie Statistiques d&apos;émission bleue</translation>
     </message>
     <message>
-        <location filename="../ui/Interface_dialog_base.py" line="1263"/>
+        <location filename="../ui/Interface_dialog_base.py" line="1251"/>
         <source>Blue Emission</source>
         <translation type="unfinished">Emission lumière bleue</translation>
     </message>
@@ -765,7 +765,7 @@
         <translation type="obsolete">MNT</translation>
     </message>
     <message>
-        <location filename="../ui/Interface_dialog_base.py" line="1270"/>
+        <location filename="../ui/Interface_dialog_base.py" line="1258"/>
         <source>Radius of analysis for visibility (buffer of extent), meters</source>
         <translation type="unfinished">Rayon de visibilité (tampon sur l&apos;étendue), mètres</translation>
     </message>
@@ -775,7 +775,7 @@
         <translation type="obsolete">Bâti (BD Topo)</translation>
     </message>
     <message>
-        <location filename="../ui/Interface_dialog_base.py" line="1274"/>
+        <location filename="../ui/Interface_dialog_base.py" line="1262"/>
         <source>Height Buildings field</source>
         <translation type="unfinished">Champ HAUTEUR du bati</translation>
     </message>
@@ -810,7 +810,7 @@
         <translation type="obsolete">Calcul du MNS</translation>
     </message>
     <message>
-        <location filename="../ui/Interface_dialog_base.py" line="1339"/>
+        <location filename="../ui/Interface_dialog_base.py" line="1327"/>
         <source>Light points extraction</source>
         <translation type="unfinished">Points lumineux</translation>
     </message>
@@ -830,7 +830,7 @@
         <translation type="obsolete">Champ hauteur de la source lumineuse [optionnel]</translation>
     </message>
     <message>
-        <location filename="../ui/Interface_dialog_base.py" line="1343"/>
+        <location filename="../ui/Interface_dialog_base.py" line="1331"/>
         <source>Source light height (if no field), meters</source>
         <translation type="unfinished">Hauteur de la source lumineuse (si pas de champ), mètres</translation>
     </message>
@@ -850,12 +850,12 @@
         <translation type="obsolete">Sortie Raster Viewshed</translation>
     </message>
     <message>
-        <location filename="../ui/Interface_dialog_base.py" line="1355"/>
+        <location filename="../ui/Interface_dialog_base.py" line="1340"/>
         <source>2 - Calcul of Viewshed</source>
         <translation type="unfinished">2 - Calcul de la visibilité (Viewshed)</translation>
     </message>
     <message>
-        <location filename="../ui/Interface_dialog_base.py" line="1359"/>
+        <location filename="../ui/Interface_dialog_base.py" line="1344"/>
         <source>Layer from viewshed</source>
         <translation type="unfinished">Couche résultat du viewshed</translation>
     </message>
@@ -865,7 +865,7 @@
         <translation type="obsolete">Hauteur du masque</translation>
     </message>
     <message>
-        <location filename="../ui/Interface_dialog_base.py" line="1375"/>
+        <location filename="../ui/Interface_dialog_base.py" line="1360"/>
         <source>Bounds for last class of symbology</source>
         <translation type="unfinished">Seuil max de la dernière classe de la symbologie</translation>
     </message>
@@ -880,52 +880,52 @@
         <translation type="obsolete">3 - Nombre de sources visibles</translation>
     </message>
     <message>
-        <location filename="../ui/Interface_dialog_base.py" line="1383"/>
+        <location filename="../ui/Interface_dialog_base.py" line="1368"/>
         <source>Visibility Light Sources</source>
         <translation type="unfinished">Visibilité (haute résolution)</translation>
     </message>
     <message>
-        <location filename="../ui/Interface_dialog_base.py" line="1384"/>
+        <location filename="../ui/Interface_dialog_base.py" line="1369"/>
         <source>Debug mode</source>
         <translation type="unfinished">Activer le mode debug</translation>
     </message>
     <message>
-        <location filename="../ui/Interface_dialog_base.py" line="1386"/>
+        <location filename="../ui/Interface_dialog_base.py" line="1371"/>
         <source>Save log as</source>
         <translation type="unfinished">Enregistrer le journal sous</translation>
     </message>
     <message>
-        <location filename="../ui/Interface_dialog_base.py" line="1388"/>
+        <location filename="../ui/Interface_dialog_base.py" line="1373"/>
         <source>Clear log</source>
         <translation type="unfinished">Effacer le journal</translation>
     </message>
     <message>
-        <location filename="../ui/Interface_dialog_base.py" line="1390"/>
+        <location filename="../ui/Interface_dialog_base.py" line="1375"/>
         <source>Log</source>
         <translation type="unfinished">Journal</translation>
     </message>
     <message>
-        <location filename="../ui/Interface_dialog_base.py" line="1391"/>
+        <location filename="../ui/Interface_dialog_base.py" line="1376"/>
         <source>Cancel</source>
         <translation type="unfinished">Annuler</translation>
     </message>
     <message>
-        <location filename="../ui/Interface_dialog_base.py" line="1209"/>
+        <location filename="../ui/Interface_dialog_base.py" line="1197"/>
         <source>About</source>
         <translation type="unfinished">A propos</translation>
     </message>
     <message>
-        <location filename="../ui/Interface_dialog_base.py" line="1211"/>
+        <location filename="../ui/Interface_dialog_base.py" line="1199"/>
         <source>English</source>
         <translation type="unfinished">Anglais</translation>
     </message>
     <message>
-        <location filename="../ui/Interface_dialog_base.py" line="1212"/>
+        <location filename="../ui/Interface_dialog_base.py" line="1200"/>
         <source>French</source>
         <translation type="unfinished">Français</translation>
     </message>
     <message>
-        <location filename="../ui/Interface_dialog_base.py" line="1346"/>
+        <location filename="../ui/Interface_dialog_base.py" line="1334"/>
         <source>Radius of analysis for visibility (if no field), meters</source>
         <translation type="unfinished">Rayon de visibilité (si pas de champs), mètres</translation>
     </message>
@@ -940,22 +940,22 @@
         <translation type="obsolete">Hauteur de l&apos;observateur (si pas de champ) 0, 1, 6 mètres</translation>
     </message>
     <message>
-        <location filename="../ui/Interface_dialog_base.py" line="1241"/>
+        <location filename="../ui/Interface_dialog_base.py" line="1229"/>
         <source>Radiance</source>
         <translation type="unfinished">Radiance</translation>
     </message>
     <message>
-        <location filename="../ui/Interface_dialog_base.py" line="1356"/>
+        <location filename="../ui/Interface_dialog_base.py" line="1341"/>
         <source>Extent zone [optional]</source>
         <translation type="unfinished">Zone d&apos;étude [optionnel]</translation>
     </message>
     <message>
-        <location filename="../ui/Interface_dialog_base.py" line="1368"/>
+        <location filename="../ui/Interface_dialog_base.py" line="1353"/>
         <source>Import Grid  [optional]</source>
         <translation type="unfinished">Importer une maille [optionnel]</translation>
     </message>
     <message>
-        <location filename="../ui/Interface_dialog_base.py" line="1264"/>
+        <location filename="../ui/Interface_dialog_base.py" line="1252"/>
         <source>Extent zone [opitonal]</source>
         <translation type="unfinished">Zone d&apos;étude [optionnel]</translation>
     </message>
@@ -970,7 +970,7 @@
         <translation type="obsolete">Végétation (BD Topo) [optionnel]</translation>
     </message>
     <message>
-        <location filename="../ui/Interface_dialog_base.py" line="1278"/>
+        <location filename="../ui/Interface_dialog_base.py" line="1266"/>
         <source>Height Vegetation field [optional]</source>
         <translation type="unfinished">Champ hauteur Végétation [optionnel]</translation>
     </message>
@@ -985,12 +985,12 @@
         <translation type="obsolete">Champ hauteur de l&apos;observateur [optionnel]</translation>
     </message>
     <message>
-        <location filename="../ui/Interface_dialog_base.py" line="1342"/>
+        <location filename="../ui/Interface_dialog_base.py" line="1330"/>
         <source>Source light height field [optional]</source>
         <translation type="unfinished">Champ hauteur de la source lumineuse [optionnel]</translation>
     </message>
     <message>
-        <location filename="../ui/Interface_dialog_base.py" line="1345"/>
+        <location filename="../ui/Interface_dialog_base.py" line="1333"/>
         <source>Radius of analysis field for visibility [optional]</source>
         <translation type="unfinished">Champ de rayon de visibilité [optionnel]</translation>
     </message>
@@ -1000,12 +1000,12 @@
         <translation type="obsolete">MNT (Modèle Numérique de Terrain)</translation>
     </message>
     <message>
-        <location filename="../ui/Interface_dialog_base.py" line="1271"/>
+        <location filename="../ui/Interface_dialog_base.py" line="1259"/>
         <source>Buildings (Topo DB)</source>
         <translation type="unfinished">Bati (BD Topo)</translation>
     </message>
     <message>
-        <location filename="../ui/Interface_dialog_base.py" line="1275"/>
+        <location filename="../ui/Interface_dialog_base.py" line="1263"/>
         <source>Vegetation (Topo BD) [optional]</source>
         <translation type="unfinished">Végétation (BD Topo) [optionnel]</translation>
     </message>
@@ -1015,7 +1015,7 @@
         <translation type="obsolete">Sortie MNS Raster</translation>
     </message>
     <message>
-        <location filename="../ui/Interface_dialog_base.py" line="1281"/>
+        <location filename="../ui/Interface_dialog_base.py" line="1269"/>
         <source>Raster buildings vegetation Output</source>
         <translation type="unfinished">Sortie bati vegetation Raster</translation>
     </message>
@@ -1025,22 +1025,22 @@
         <translation type="obsolete">1 - Calcul du MNS</translation>
     </message>
     <message>
-        <location filename="../ui/Interface_dialog_base.py" line="1347"/>
+        <location filename="../ui/Interface_dialog_base.py" line="1335"/>
         <source>DSM (Digital surface model)</source>
         <translation type="unfinished">MNS (Modèle Numérique de Surface)</translation>
     </message>
     <message>
-        <location filename="../ui/Interface_dialog_base.py" line="1353"/>
+        <location filename="../ui/Interface_dialog_base.py" line="1338"/>
         <source>Raster Viewshed Output</source>
         <translation type="unfinished">Sortie Viewshed Raster</translation>
     </message>
     <message>
-        <location filename="../ui/Interface_dialog_base.py" line="1362"/>
+        <location filename="../ui/Interface_dialog_base.py" line="1347"/>
         <source>Raster buildings vegetation</source>
         <translation type="unfinished">bati végétation Raster</translation>
     </message>
     <message>
-        <location filename="../ui/Interface_dialog_base.py" line="1283"/>
+        <location filename="../ui/Interface_dialog_base.py" line="1271"/>
         <source>1 - Calcul of DSM</source>
         <translation type="unfinished">1 - Calcul du MNS</translation>
     </message>
@@ -1050,57 +1050,57 @@
         <translation type="obsolete">3 - Nombre de sources visibles</translation>
     </message>
     <message>
-        <location filename="../ui/Interface_dialog_base.py" line="1280"/>
+        <location filename="../ui/Interface_dialog_base.py" line="1268"/>
         <source>Raster DSM Output</source>
         <translation type="unfinished">Sortie MNS Raster</translation>
     </message>
     <message>
-        <location filename="../ui/Interface_dialog_base.py" line="1344"/>
+        <location filename="../ui/Interface_dialog_base.py" line="1332"/>
         <source>Observer height (0, 1, 6, meters)</source>
         <translation type="unfinished">Hauteur observateur (0, 1, 6 mètres)</translation>
     </message>
     <message>
-        <location filename="../ui/Interface_dialog_base.py" line="1258"/>
+        <location filename="../ui/Interface_dialog_base.py" line="1246"/>
         <source>Adanced Parameters</source>
         <translation type="unfinished">Paramètres avancés</translation>
     </message>
     <message>
-        <location filename="../ui/Interface_dialog_base.py" line="1259"/>
+        <location filename="../ui/Interface_dialog_base.py" line="1247"/>
         <source>Index of the green band</source>
         <translation type="unfinished">Indice de la bande verte</translation>
     </message>
     <message>
-        <location filename="../ui/Interface_dialog_base.py" line="1260"/>
+        <location filename="../ui/Interface_dialog_base.py" line="1248"/>
         <source>Index of the red band</source>
         <translation type="unfinished">Indice de la bande rouge</translation>
     </message>
     <message>
-        <location filename="../ui/Interface_dialog_base.py" line="1261"/>
+        <location filename="../ui/Interface_dialog_base.py" line="1249"/>
         <source>Index of the blue band</source>
         <translation type="unfinished">Indice de la bande bleue</translation>
     </message>
     <message>
-        <location filename="../ui/Interface_dialog_base.py" line="1376"/>
+        <location filename="../ui/Interface_dialog_base.py" line="1361"/>
         <source>Output Raster Number of visible lights</source>
-        <translation type="unfinished">Sortie Raster Nombre de sources lumineuses visibles</translation>
+        <translation type="unfinished">Sortie Raster - Pression liée à la visibilité des sources hors bâti</translation>
     </message>
     <message>
-        <location filename="../ui/Interface_dialog_base.py" line="1377"/>
+        <location filename="../ui/Interface_dialog_base.py" line="1362"/>
         <source>Output Number of visible lightsy per grid</source>
-        <translation type="unfinished">Sortie Nombre de sources lumineuses visibles par maille</translation>
+        <translation type="unfinished">Sortie - Pression liée à la visibilité des sources par maille</translation>
     </message>
     <message>
-        <location filename="../ui/Interface_dialog_base.py" line="1382"/>
+        <location filename="../ui/Interface_dialog_base.py" line="1367"/>
         <source>3 - Number of visible lights</source>
-        <translation type="unfinished">3 - Nombre de sources visibles</translation>
+        <translation>3 - Pression liée à la visibilité</translation>
     </message>
     <message>
-        <location filename="../ui/Interface_dialog_base.py" line="1239"/>
+        <location filename="../ui/Interface_dialog_base.py" line="1227"/>
         <source>Satellite Image</source>
         <translation type="unfinished">Image Satellite</translation>
     </message>
     <message>
-        <location filename="../ui/Interface_dialog_base.py" line="1245"/>
+        <location filename="../ui/Interface_dialog_base.py" line="1233"/>
         <source>Satellite Image RGB</source>
         <translation type="unfinished">Image Satellite RVB</translation>
     </message>
@@ -1110,37 +1110,37 @@
         <translation type="obsolete">Hauteur max. observateur</translation>
     </message>
     <message>
-        <location filename="../ui/Interface_dialog_base.py" line="1369"/>
+        <location filename="../ui/Interface_dialog_base.py" line="1354"/>
         <source>Grid Diameter, meters</source>
         <translation type="unfinished">Diamètre de la maille, mètres</translation>
     </message>
     <message>
-        <location filename="../ui/Interface_dialog_base.py" line="1279"/>
+        <location filename="../ui/Interface_dialog_base.py" line="1267"/>
         <source>Height Vegetation by default if no field, meters [optional]</source>
         <translation type="unfinished">Hauteur de la Végétation par défaut si pas de champ, mètres [optionnel]</translation>
     </message>
     <message>
-        <location filename="../ui/Interface_dialog_base.py" line="1365"/>
+        <location filename="../ui/Interface_dialog_base.py" line="1350"/>
         <source>Max. observer height, meters</source>
         <translation type="unfinished">Hauteur max. observateur, mètres</translation>
     </message>
     <message>
-        <location filename="../ui/Interface_dialog_base.py" line="1267"/>
+        <location filename="../ui/Interface_dialog_base.py" line="1255"/>
         <source>DTM (Digital Terrain Model)</source>
         <translation type="unfinished">MNT (Modèle Numérique de Terrain)</translation>
     </message>
     <message>
-        <location filename="../ui/Interface_dialog_base.py" line="1208"/>
+        <location filename="../ui/Interface_dialog_base.py" line="1196"/>
         <source>Light Pollution Toolbox</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../ui/Interface_dialog_base.py" line="1389"/>
+        <location filename="../ui/Interface_dialog_base.py" line="1374"/>
         <source>...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../ui/Interface_dialog_base.py" line="1214"/>
+        <location filename="../ui/Interface_dialog_base.py" line="1202"/>
         <source>&lt;!DOCTYPE HTML PUBLIC &quot;-//W3C//DTD HTML 4.0//EN&quot; &quot;http://www.w3.org/TR/REC-html40/strict.dtd&quot;&gt;
 &lt;html&gt;&lt;head&gt;&lt;meta name=&quot;qrichtext&quot; content=&quot;1&quot; /&gt;&lt;style type=&quot;text/css&quot;&gt;
 p, li { white-space: pre-wrap; }
@@ -1149,27 +1149,27 @@ p, li { white-space: pre-wrap; }
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../ui/Interface_dialog_base.py" line="1329"/>
+        <location filename="../ui/Interface_dialog_base.py" line="1317"/>
         <source>Input raster</source>
         <translation type="unfinished">Raster de radiance</translation>
     </message>
     <message>
-        <location filename="../ui/Interface_dialog_base.py" line="1332"/>
+        <location filename="../ui/Interface_dialog_base.py" line="1320"/>
         <source>Radiance threshold</source>
         <translation type="unfinished">Seuil de radiance</translation>
     </message>
     <message>
-        <location filename="../ui/Interface_dialog_base.py" line="1333"/>
+        <location filename="../ui/Interface_dialog_base.py" line="1321"/>
         <source>Output light points</source>
         <translation type="unfinished">Points de pression</translation>
     </message>
     <message>
-        <location filename="../ui/Interface_dialog_base.py" line="1335"/>
+        <location filename="../ui/Interface_dialog_base.py" line="1323"/>
         <source>1 - Light points extraction</source>
         <translation type="unfinished">1 - Génération des points de pression</translation>
     </message>
     <message>
-        <location filename="../ui/Interface_dialog_base.py" line="1380"/>
+        <location filename="../ui/Interface_dialog_base.py" line="1365"/>
         <source>Medium resolution visibility</source>
         <translation type="unfinished">Visibilité (depuis radiance)</translation>
     </message>
@@ -1747,57 +1747,57 @@ p, li { white-space: pre-wrap; }
 <context>
     <name>RoadsReporting</name>
     <message>
-        <location filename="../algs/DSFLI/mkReporting_algs.py" line="79"/>
+        <location filename="../algs/DSFLI/mkReporting_algs.py" line="74"/>
         <source>Reporting Per Roads</source>
         <translation type="unfinished">Rapports par routes</translation>
     </message>
     <message>
-        <location filename="../algs/DSFLI/mkReporting_algs.py" line="82"/>
+        <location filename="../algs/DSFLI/mkReporting_algs.py" line="77"/>
         <source>Round</source>
         <translation type="unfinished">Arrondir</translation>
     </message>
     <message>
-        <location filename="../algs/DSFLI/mkReporting_algs.py" line="83"/>
+        <location filename="../algs/DSFLI/mkReporting_algs.py" line="78"/>
         <source>Roads layer</source>
         <translation type="unfinished">Couche de Routes</translation>
     </message>
     <message>
-        <location filename="../algs/DSFLI/mkReporting_algs.py" line="88"/>
+        <location filename="../algs/DSFLI/mkReporting_algs.py" line="83"/>
         <source>Expression to select features (all features if empty)</source>
         <translation type="unfinished">Expression pour sélectionner les entités (toutes les entités si vide)</translation>
     </message>
     <message>
-        <location filename="../algs/DSFLI/mkReporting_algs.py" line="95"/>
+        <location filename="../algs/DSFLI/mkReporting_algs.py" line="90"/>
         <source>Roads buffer value</source>
         <translation type="unfinished">Valeur tampon des routes</translation>
     </message>
     <message>
-        <location filename="../algs/DSFLI/mkReporting_algs.py" line="101"/>
+        <location filename="../algs/DSFLI/mkReporting_algs.py" line="96"/>
         <source>End cap style</source>
         <translation type="unfinished">Style d&apos;embout</translation>
     </message>
     <message>
-        <location filename="../algs/DSFLI/mkReporting_algs.py" line="106"/>
+        <location filename="../algs/DSFLI/mkReporting_algs.py" line="101"/>
         <source>Join roads by name</source>
         <translation type="unfinished">Joindre les routes par leur nom</translation>
     </message>
     <message>
-        <location filename="../algs/DSFLI/mkReporting_algs.py" line="111"/>
+        <location filename="../algs/DSFLI/mkReporting_algs.py" line="106"/>
         <source>Roads name field</source>
         <translation type="unfinished">Champ Nom des routes</translation>
     </message>
     <message>
-        <location filename="../algs/DSFLI/mkReporting_algs.py" line="121"/>
+        <location filename="../algs/DSFLI/mkReporting_algs.py" line="116"/>
         <source>Expression to select entities to join</source>
         <translation type="unfinished">Expression pour sélectionner les entités à joindre</translation>
     </message>
     <message>
-        <location filename="../algs/DSFLI/mkReporting_algs.py" line="136"/>
+        <location filename="../algs/DSFLI/mkReporting_algs.py" line="131"/>
         <source>Output layer</source>
         <translation type="unfinished">Couche de sortie</translation>
     </message>
     <message>
-        <location filename="../algs/DSFLI/mkReporting_algs.py" line="140"/>
+        <location filename="../algs/DSFLI/mkReporting_algs.py" line="135"/>
         <source>Linear output</source>
         <translation type="unfinished">Sortie linéaire</translation>
     </message>
@@ -2085,17 +2085,17 @@ p, li { white-space: pre-wrap; }
 <context>
     <name>self.dlg</name>
     <message>
-        <location filename="../ui/controller.py" line="436"/>
+        <location filename="../ui/controller.py" line="441"/>
         <source>Raster files(*.tif)</source>
         <translation type="unfinished">Fichiers Raster (*.tif)</translation>
     </message>
     <message>
-        <location filename="../ui/controller.py" line="440"/>
+        <location filename="../ui/controller.py" line="445"/>
         <source>Select a </source>
         <translation type="unfinished">Séléctionner un</translation>
     </message>
     <message>
-        <location filename="../ui/controller.py" line="438"/>
+        <location filename="../ui/controller.py" line="443"/>
         <source>(*.shp);;(*.gpkg)</source>
         <translation type="unfinished"></translation>
     </message>
