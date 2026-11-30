@@ -219,7 +219,7 @@ class AnalyseVisibilityLightSources(QgsProcessingAlgorithm):
         self.results[self.OUTPUT_NB_SRC_VIS] = qgsTreatments.rasterZonalStats(outputs['GridTempExtract'], rasterNbSrc, self.outputNbSrcVis, prefix='_', stats=stats, context=context,feedback=feedback)
 
         step+=1
-        feedback.setCurrentStep(step)
+        feedback.setCurrentStep(9)
         if feedback.isCanceled():
             return {}
         

@@ -203,10 +203,12 @@ class ControllerConnector():
             self._w("pushRunNbLightButton", suffix).clicked.connect(partial(self.onPbRunNbLightClicked, suffix))
             self._w("extentFileNbLight", suffix).clicked.connect(partial(self.select_file, "vector", self._w("mMapLayerComboBoxExtentNbLight", suffix)))
             self._w("viewshedFile", suffix).clicked.connect(partial(self.select_file, "raster", self._w("mMapLayerComboBoxViewshedResult", suffix)))
-            self._w("rasterBatiVegeFile", suffix).clicked.connect(partial(self.select_file, "raster", self._w("mMapLayerComboBoxRasterBatiVege", suffix)))
+            if suffix != self.SUFFIX_MR:  # pas de raster bati/vegetation en Medium resolution
+                self._w("rasterBatiVegeFile", suffix).clicked.connect(partial(self.select_file, "raster", self._w("mMapLayerComboBoxRasterBatiVege", suffix)))
             self._w("mMapLayerComboBoxExtentNbLight", suffix).setFilters(QgsMapLayerProxyModel.Filter.PolygonLayer)
             self._w("mMapLayerComboBoxViewshedResult", suffix).setFilters(QgsMapLayerProxyModel.Filter.RasterLayer)
-            self._w("mMapLayerComboBoxRasterBatiVege", suffix).setFilters(QgsMapLayerProxyModel.Filter.RasterLayer)
+            if suffix != self.SUFFIX_MR:
+                self._w("mMapLayerComboBoxRasterBatiVege", suffix).setFilters(QgsMapLayerProxyModel.Filter.RasterLayer)
             self._w("radioButtonImportGridNbLight", suffix).clicked.connect(partial(self.onRbImportCreateClicked, self._w("radioButtonImportGridNbLight", suffix), self._w("stackedGridImportCreateNbLight", suffix), self._w("widgetImportGridNbLight", suffix)))
             self._w("radioButtonCreateGridNbLight", suffix).clicked.connect(partial(self.onRbImportCreateClicked, self._w("radioButtonCreateGridNbLight", suffix), self._w("stackedGridImportCreateNbLight", suffix), self._w("widgetCreateGridNbLight", suffix)))
             self._w("radioButtonImportGridNbLight", suffix).click()
@@ -418,7 +420,10 @@ class ControllerConnector():
             
         in_extent_zone = self._w("mMapLayerComboBoxExtentNbLight", suffix).currentLayer()
         in_raster_viewshed = self._w("mMapLayerComboBoxViewshedResult", suffix).currentLayer()
-        in_raster_bati_vege = self._w("mMapLayerComboBoxRasterBatiVege", suffix).currentLayer()
+        # pas de raster bati/vegetation dans l'onglet Medium resolution visibility
+        in_raster_bati_vege = None
+        if suffix != self.SUFFIX_MR:
+            in_raster_bati_vege = self._w("mMapLayerComboBoxRasterBatiVege", suffix).currentLayer()
         # Type d'entree du viewshed fixe selon l'onglet (index dans LightPointsViewshed.INPUT_TYPES)
         input_type = self.INPUT_TYPE_MEDIUM_RES if suffix == self.SUFFIX_MR else self.INPUT_TYPE_HIGH_RES
         self.nbLightInputType = input_type  # utilise pour choisir le style dans task_finished
@@ -607,6 +612,8 @@ class ControllerConnector():
             self.dlg.feedback.pushWarning("Treatement canceled")
             self.dlg.tabWidget.setCurrentWidget(self.dlg.tabLog)
         elif bool(results): # elif successful:
+            # Certains algorithmes sautent des etapes (ex. sans raster bati) et n'atteignent pas 100%
+            self.dlg.progressBar.setValue(100)
             for outputkey in results.keys():
                 if ".tif" in results[outputkey]:
                     output_layer = qgsUtils.loadRasterLayer(results[outputkey])
