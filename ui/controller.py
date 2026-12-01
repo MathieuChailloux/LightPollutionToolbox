@@ -199,7 +199,8 @@ class ControllerConnector():
         # init Number of light visibility
         for suffix in ("", self.SUFFIX_MR):
             self._w("outputFileNbLight", suffix).setFilter("*.shp;;*.gpkg")
-            self._w("outputRasterFileNbLight", suffix).setFilter("*.tif")
+            if suffix != self.SUFFIX_MR:  # pas de sortie raster en Medium resolution
+                self._w("outputRasterFileNbLight", suffix).setFilter("*.tif")
             self._w("pushRunNbLightButton", suffix).clicked.connect(partial(self.onPbRunNbLightClicked, suffix))
             self._w("extentFileNbLight", suffix).clicked.connect(partial(self.select_file, "vector", self._w("mMapLayerComboBoxExtentNbLight", suffix)))
             self._w("viewshedFile", suffix).clicked.connect(partial(self.select_file, "raster", self._w("mMapLayerComboBoxViewshedResult", suffix)))
@@ -414,9 +415,6 @@ class ControllerConnector():
         out_path_vector = QgsProcessing.TEMPORARY_OUTPUT
         if self._w("outputFileNbLight", suffix).filePath():
             out_path_vector = self._w("outputFileNbLight", suffix).filePath()
-        out_path_raster = QgsProcessing.TEMPORARY_OUTPUT
-        if self._w("outputRasterFileNbLight", suffix).filePath():
-            out_path_raster = self._w("outputRasterFileNbLight", suffix).filePath()    
             
         in_extent_zone = self._w("mMapLayerComboBoxExtentNbLight", suffix).currentLayer()
         in_raster_viewshed = self._w("mMapLayerComboBoxViewshedResult", suffix).currentLayer()
@@ -427,7 +425,6 @@ class ControllerConnector():
         # Type d'entree du viewshed fixe selon l'onglet (index dans LightPointsViewshed.INPUT_TYPES)
         input_type = self.INPUT_TYPE_MEDIUM_RES if suffix == self.SUFFIX_MR else self.INPUT_TYPE_HIGH_RES
         self.nbLightInputType = input_type  # utilise pour choisir le style dans task_finished
-        mask_height = self._w("maskHeightValue", suffix).value()
         grid_size = self._w("gridSizeNbLight", suffix).value()
         type_grid = self._w("gridTypeNbLight", suffix).currentIndex()
         if self._w("radioButtonImportGridNbLight", suffix).isChecked():
@@ -445,10 +442,16 @@ class ControllerConnector():
                        AnalyseVisibilityLightSources.GRID_LAYER_INPUT : in_grid,
                        AnalyseVisibilityLightSources.DIM_GRID: grid_size,
                        AnalyseVisibilityLightSources.TYPE_GRID: type_grid,
-                       AnalyseVisibilityLightSources.MASK_HEIGHT: mask_height,
                        AnalyseVisibilityLightSources.INPUT_TYPE: input_type,
-                       AnalyseVisibilityLightSources.OUTPUT_NB_SRC_RASTER: out_path_raster,
                        AnalyseVisibilityLightSources.OUTPUT_NB_SRC_VIS: out_path_vector}
+        
+        # Hauteur max observateur et sortie raster : uniquement en haute resolution (avec raster bati/vegetation)
+        if suffix != self.SUFFIX_MR:
+            out_path_raster = QgsProcessing.TEMPORARY_OUTPUT
+            if self._w("outputRasterFileNbLight", suffix).filePath():
+                out_path_raster = self._w("outputRasterFileNbLight", suffix).filePath()
+            parameters[AnalyseVisibilityLightSources.MASK_HEIGHT] = self._w("maskHeightValue", suffix).value()
+            parameters[AnalyseVisibilityLightSources.OUTPUT_NB_SRC_RASTER] = out_path_raster
         
         alg = QgsApplication.processingRegistry().algorithmById("LPT:AnalyseVisibilityLightSources")
         self.logAlgorithmParameters(alg, parameters)
