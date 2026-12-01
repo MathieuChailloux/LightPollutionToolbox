@@ -477,8 +477,9 @@ class LightPointsViewshed(QgsProcessingAlgorithm):
 
     
     def postProcessAlgorithm(self, context, feedback):
-        # Results are missing when the algorithm was canceled
-        results = getattr(self, 'results', {})
+        # # Results are missing when the algorithm was canceled
+        # results = getattr(self, 'results', {})
+        results = self.results
         if self.OUTPUT not in results:
             return results
 

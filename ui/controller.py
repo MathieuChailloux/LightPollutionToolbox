@@ -113,6 +113,7 @@ class ControllerConnector():
     BLUE_EMISSION = 'BlueEmission'
     NB_LIGHT_SOURCES = 'NbLightSources'
     MNS = 'Mns'
+    VIEWSHED = 'Viewshed'
     LIGHT_POINTS = 'LightPoints'
     # suffixe des widgets de l'onglet 'Medium resolution visibility'
     SUFFIX_MR = '_MR'
@@ -383,12 +384,16 @@ class ControllerConnector():
         height_light_source_value = self._w("lightSourceHeightValue", suffix).value()
         height_radius_field = self._w("mFieldComboBoxRadius", suffix).currentField()
         height_radius_value = self._w("radiusViewshedValue", suffix).value()
+        # Type d'entree fixe selon l'onglet (index dans LightPointsViewshed.INPUT_TYPES)
+        input_type = self.INPUT_TYPE_MEDIUM_RES if suffix == self.SUFFIX_MR else self.INPUT_TYPE_HIGH_RES
+        self.viewshedInputType = input_type  # utilise pour choisir le style dans task_finished
         
         self.testRemoveLayer(out_path_raster_viewshed)
         
         self.taskRun = True
         parameters = { LightPointsViewshed.EXTENT_ZONE : in_extent_zone,
                        LightPointsViewshed.LIGHT_PTS_INPUT : in_light_points,
+                       LightPointsViewshed.INPUT_TYPE : input_type,
                        LightPointsViewshed.OBSERVER_HEIGHT : height_observer_value,
                        LightPointsViewshed.LIGHT_SOURCE_HEIGHT_FIELD : height_light_source_field,
                        LightPointsViewshed.LIGHT_SOURCE_HEIGHT : height_light_source_value,
@@ -405,7 +410,7 @@ class ControllerConnector():
         alg = QgsApplication.processingRegistry().algorithmById("LPT:LightPointsViewshed")
         self.logAlgorithmParameters(alg, parameters)
         self.task = QgsProcessingAlgRunnerTask(alg, parameters, self.dlg.context, self.taskFeedback)
-        self.task.executed.connect(partial(self.task_finished, self.dlg.context, self.MNS))
+        self.task.executed.connect(partial(self.task_finished, self.dlg.context, self.VIEWSHED))
         QgsApplication.taskManager().addTask(self.task)
     
     def onPbRunNbLightClicked(self, suffix):
@@ -495,6 +500,20 @@ class ControllerConnector():
         if radioButton.isChecked():
             stackedGrid.setCurrentWidget(widgetGrid)
 
+    
+    def applyQmlStyle(self, layer, qml_name):
+        """Applique un style QML du dossier assets du plugin sur une couche du projet.
+
+        Le style applique dans postProcessAlgorithm concerne une autre instance de la couche
+        (chargee dans le contexte) et n'est pas enregistre : il faut donc l'appliquer ici.
+        """
+        qml_path = path.join(path.dirname(path.dirname(__file__)), 'assets', qml_name)
+        msg, ok = layer.loadNamedStyle(qml_path)
+        if not ok:
+            self.dlg.feedback.pushWarning("Could not apply style %s: %s" % (qml_path, msg))
+        layer.triggerRepaint()
+        layer.emitStyleChanged()  # rafraichit la legende
+    
     
     def onTaskProgress(self, progress):
         """Transmet la progression de la tache a l'interface (appele dans le thread principal)."""
@@ -635,16 +654,17 @@ class ControllerConnector():
                     if ".tif" not in results[outputkey]:
                         styles.setCustomClassesInd_Pol_Category(output_layer, self.IND_FIELD_POL, self.CLASS_BOUNDS_IND_POL)
                 elif indicator == self.NB_LIGHT_SOURCES:
-                    # Le style est applique ici sur la couche ajoutee au projet : celui de postProcessAlgorithm
-                    # est applique a une autre instance de la couche (chargee dans le contexte) et n'est pas enregistre
-                    if ".tif" not in results[outputkey] and output_layer.isValid():
-                        qml_name = AnalyseVisibilityLightSources.INPUT_TYPE_QML[self.nbLightInputType]
-                        qml_path = path.join(path.dirname(path.dirname(__file__)), 'assets', qml_name)
-                        msg, ok = output_layer.loadNamedStyle(qml_path)
-                        if not ok:
-                            self.dlg.feedback.pushWarning("Could not apply style %s: %s" % (qml_path, msg))
-                        output_layer.triggerRepaint()
-                        output_layer.emitStyleChanged()
+                    if outputkey == AnalyseVisibilityLightSources.OUTPUT_NB_SRC_RASTER:
+                        # Raster du nombre de sources visibles (present si un raster bati/vegetation est fourni) :
+                        # meme style que le viewshed en haute resolution (viewshed_sources.qml)
+                        if output_layer.isValid():
+                            self.applyQmlStyle(output_layer, LightPointsViewshed.INPUT_TYPE_QML[self.INPUT_TYPE_HIGH_RES])
+                    elif ".tif" not in results[outputkey] and output_layer.isValid():
+                        self.applyQmlStyle(output_layer, AnalyseVisibilityLightSources.INPUT_TYPE_QML[self.nbLightInputType])
+                elif indicator == self.VIEWSHED:
+                    # Style applique uniquement dans l'onglet Medium resolution (pas pour la haute resolution)
+                    if self.viewshedInputType == self.INPUT_TYPE_MEDIUM_RES and outputkey == LightPointsViewshed.OUTPUT and output_layer.isValid():
+                        self.applyQmlStyle(output_layer, LightPointsViewshed.INPUT_TYPE_QML[self.viewshedInputType])
         else: # FAIL
              self.dlg.feedback.pushWarning("Treatement failed")
              self.dlg.tabWidget.setCurrentWidget(self.dlg.tabLog)
