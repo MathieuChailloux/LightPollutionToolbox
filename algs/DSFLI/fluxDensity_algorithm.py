@@ -313,9 +313,14 @@ class FluxDensityAlgorithm(FluxDenGrpAlg):
         # Set context and feedback
         if not context:
             context = QgsProcessingContext()
+        # TODO : setInvalidGeometryCheck() renvoie None, donc context devient None ici
+        # (masque par applyProcessingAlg qui ignore le contexte recu)
         context = context.setInvalidGeometryCheck(QgsFeatureRequest.InvalidGeometryCheck.GeometryNoCheck)
         multi_feedback = QgsProcessingMultiStepFeedback(nb_feats,feedback)
         
+        # TODO : 2 a 3 algorithmes Processing et autant de GeoPackages temporaires par maille :
+        # lent avec une grille de plusieurs milliers de mailles, a remplacer par un traitement global
+        # (ex. intersection surface x mailles puis agregation)
         # Iteration on each reporting unit
         qgsTreatments.createSpatialIndex(joined_layer,context=context,feedback=feedback)
         for current, feat in enumerate(joined_layer.getFeatures()):

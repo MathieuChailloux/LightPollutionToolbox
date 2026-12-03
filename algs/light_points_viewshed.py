@@ -288,6 +288,8 @@ class LightPointsViewshed(QgsProcessingAlgorithm):
         else:
             self.SLICED_RASTER_BATI = None
         
+        # TODO : les 5 etapes suivantes (extraction, ID, 3 calculatrices de champ) reecrivent chacune
+        # toute la couche de points (~65 s sur 893k points) : les fusionner en un seul 'native:refactorfields'
         # Extraire par localisation
         temp_path_pts = QgsProcessingUtils.generateTempFilename('temp_path_pts.gpkg')
         qgsTreatments.extractByLoc(self.inputLightPoints, outputs[self.EXTENT_ZONE],temp_path_pts, context=context,feedback=feedback)

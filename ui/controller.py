@@ -572,6 +572,8 @@ class ControllerConnector():
             
     def select_file(self, fileType, mapLayerComboBox):
         qfd = QFileDialog()
+        # TODO : pylupdate range les chaines self.dlg.tr(...) dans un contexte 'self.dlg' qui ne correspond
+        # pas au contexte d'execution : elles ne sont jamais traduites, utiliser self.tr(...)
         if fileType == "raster":
             filt = self.dlg.tr("Raster files(*.tif)")
         elif fileType == "vector":

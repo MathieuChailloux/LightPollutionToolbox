@@ -387,6 +387,8 @@ class Raster:
     """
     def add_to_buffer(self, in_array, report = False):
 
+        # TODO : 'in' compare les deux tableaux element par element au lieu de tester l'existence
+        # du masque : a remplacer par 'if self.mask is not None'
         if self.mask in in_array:
              in_array[self.mask] = self.fill
         # except: pass #an array may be unmasked 

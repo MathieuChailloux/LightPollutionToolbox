@@ -57,11 +57,14 @@ def applyProcessingAlg(provider,alg_name,parameters,context=None,
     if feedback is None:
         utils.internal_error("No feedback")
     feedback.pushDebugInfo("parameters : " + str(parameters))
+    # TODO : appele depuis le thread des taches (QgsTask) : inutile et risque, a supprimer
     QGuiApplication.processEvents()
     try:
         complete_name = provider + ":" + alg_name
         feedback.pushInfo("Calling processing algorithm '" + complete_name + "'")
         start_time = time.time()
+        # TODO : ecrase toujours le contexte recu : les algorithmes enfants perdent le contexte de
+        # transformation du projet et le controle des geometries invalides
         context = None
         #utils.debug("context = " + str(context))
         if context is None:
