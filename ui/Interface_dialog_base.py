@@ -1010,7 +1010,7 @@ class Ui_InterfaceDialogBase(object):
         self.gridSizeNbLight_MR.setDecimals(0)
         self.gridSizeNbLight_MR.setMinimum(25.0)
         self.gridSizeNbLight_MR.setMaximum(1000.0)
-        self.gridSizeNbLight_MR.setProperty("value", 50.0)
+        self.gridSizeNbLight_MR.setProperty("value", 100.0)
         self.gridSizeNbLight_MR.setObjectName("gridSizeNbLight_MR")
         self.gridLayout_14_MR.addWidget(self.gridSizeNbLight_MR, 0, 1, 1, 1)
         self.labelGridType_2_MR = QLabel(self.widgetCreateGridNbLight_MR)
