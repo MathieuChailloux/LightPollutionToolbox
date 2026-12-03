@@ -49,7 +49,6 @@ from qgis.core import (QgsProcessing,
 
                        QgsMessageLog)
 
-from processing.core.ProcessingConfig import ProcessingConfig
 from ..qgis_lib import utils, qgsUtils, qgsTreatments, styles
 
 
@@ -97,6 +96,9 @@ class LightPointsViewshed(QgsProcessingAlgorithm):
     OUTPUT = 'OutputViewshed'
     # Au-dela, le rapport par point n'est pas ecrit dans le journal QGIS
     MAX_REPORTED_POINTS = 1000
+    # Taille max (megapixels) du MNS pour garder le resultat en memoire ;
+    # remplace le reglage MEMORY_BUFFER_SIZE, absent de Processing dans QGIS 4
+    MAX_LIVE_MEMORY_MPX = 100
    
 
     PRECISIONS = ['Coarse','Normal', 'Fine']
@@ -368,17 +370,11 @@ class LightPointsViewshed(QgsProcessingAlgorithm):
             raise QgsProcessingException(err )
 
         elif points.count == 1:
-            operator=0
             live_memory = False
 
         else:
-            if (ProcessingConfig.getSetting('MEMORY_BUFFER_SIZE')) is None:
-                operator=0
-                live_memory = False
-            else:
-                live_memory = ( (dem.size[0] * dem.size[1]) / 1000000 <
-                               float(ProcessingConfig.getSetting(
-                                   'MEMORY_BUFFER_SIZE')))
+            # Resultat garde en memoire si le raster est assez petit, sinon ecrit sur disque a chaque point (lent)
+            live_memory = (dem.size[0] * dem.size[1]) / 1000000 < self.MAX_LIVE_MEMORY_MPX
         
         dem.set_buffer(self.operator, live_memory = live_memory)
             
