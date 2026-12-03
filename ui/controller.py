@@ -616,6 +616,10 @@ class ControllerConnector():
         
      
     def togglePushButton(self, activate):
+        if not activate:
+            # Debut d'un traitement : on efface l'etat du precedent
+            self.dlg.progressBar.setValue(0)
+            self.dlg.lblProgress.setText(self.dlg.tr("Treatment running..."))
         self.dlg.pushRunRadianceButton.setEnabled(activate)
         self.dlg.pushRunBlueEmissionButton.setEnabled(activate)
         self.dlg.pushRunMNS.setEnabled(activate)
@@ -631,11 +635,15 @@ class ControllerConnector():
         self.taskFeedback.flush(self.dlg.feedback)
         if self.task.isCanceled():
             self.dlg.progressBar.setValue(0)
+            self.dlg.lblProgress.setText(self.dlg.tr("Treatment canceled"))
             self.dlg.feedback.pushWarning("Treatement canceled")
             self.dlg.tabWidget.setCurrentWidget(self.dlg.tabLog)
         elif bool(results): # elif successful:
             # Certains algorithmes sautent des etapes (ex. sans raster bati) et n'atteignent pas 100%
             self.dlg.progressBar.setValue(100)
+            # Sans ce message, une barre a 100% ne distingue pas un traitement termine d'un traitement en cours
+            self.dlg.lblProgress.setText(self.dlg.tr("Treatment finished"))
+            self.dlg.feedback.pushInfo("Treatment finished")
             for outputkey in results.keys():
                 if ".tif" in results[outputkey]:
                     output_layer = qgsUtils.loadRasterLayer(results[outputkey])
@@ -666,6 +674,7 @@ class ControllerConnector():
                     if self.viewshedInputType == self.INPUT_TYPE_MEDIUM_RES and outputkey == LightPointsViewshed.OUTPUT and output_layer.isValid():
                         self.applyQmlStyle(output_layer, LightPointsViewshed.INPUT_TYPE_QML[self.viewshedInputType])
         else: # FAIL
+             self.dlg.lblProgress.setText(self.dlg.tr("Treatment failed"))
              self.dlg.feedback.pushWarning("Treatement failed")
              self.dlg.tabWidget.setCurrentWidget(self.dlg.tabLog)
         self.togglePushButton(True)
