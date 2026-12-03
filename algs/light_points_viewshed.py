@@ -95,6 +95,8 @@ class LightPointsViewshed(QgsProcessingAlgorithm):
     INPUT_TYPE_QML = ['viewshed_sources.qml', 'viewshed_pixels.qml']
     OPERATOR = 'OPERATOR'
     OUTPUT = 'OutputViewshed'
+    # Au-dela, le rapport par point n'est pas ecrit dans le journal QGIS
+    MAX_REPORTED_POINTS = 1000
    
 
     PRECISIONS = ['Coarse','Normal', 'Fine']
@@ -444,16 +446,18 @@ class LightPointsViewshed(QgsProcessingAlgorithm):
         
         dem = None
 
-        txt = ("\n Analysis time: " + str(
+        lines = ["\n Analysis time: " + str(
             round((time.process_time() - start
-                                    ) / 60, 2)) + " minutes."
-              " \n.      RESULTS \n Point_ID, visible pixels, total pixels" )
-        
-        for l in report:
-            txt = txt + "\n" + ' , '.join(str(x) for x in l)
+                                    ) / 60, 2)) + " minutes.",
+                 " Points analysed: " + str(len(report))]
+        # Le detail par point devient enorme avec des centaines de milliers de points
+        # (points de pression) et fige le journal QGIS : on ne l'ecrit que pour peu de points
+        if len(report) <= self.MAX_REPORTED_POINTS:
+            lines.append(".      RESULTS \n Point_ID, visible pixels, total pixels")
+            lines += [' , '.join(str(x) for x in l) for l in report]
 
         # TODO : write to Results viewer !!
-        QgsMessageLog.logMessage( txt, "Viewshed info")
+        QgsMessageLog.logMessage("\n".join(lines), "Viewshed info")
           
         results = {}
         
