@@ -23,6 +23,7 @@ import threading
 from functools import partial
 from os import path
 
+from qgis.PyQt.QtCore import QCoreApplication
 from qgis.PyQt.QtWidgets import QFileDialog
 from qgis.core import (
     QgsApplication,
@@ -491,6 +492,11 @@ class ControllerConnector():
         QgsApplication.taskManager().addTask(self.task)
    
    
+    def tr(self, string):
+        """Traduit `string` dans le contexte ControllerConnector (extrait par pylupdate)."""
+        return QCoreApplication.translate("ControllerConnector", string)
+
+
     def _w(self, name, suffix=""):
         """Retourne le widget `name` de l'onglet standard (suffix="") ou de l'onglet 'Medium resolution visibility' (suffix="_MR")."""
         return getattr(self.dlg, name + suffix)
@@ -572,6 +578,8 @@ class ControllerConnector():
             
     def select_file(self, fileType, mapLayerComboBox):
         qfd = QFileDialog()
+        # TODO : pylupdate range les chaines self.dlg.tr(...) dans un contexte 'self.dlg' qui ne correspond
+        # pas au contexte d'execution : elles ne sont jamais traduites, utiliser self.tr(...)
         if fileType == "raster":
             filt = self.dlg.tr("Raster files(*.tif)")
         elif fileType == "vector":
@@ -616,6 +624,10 @@ class ControllerConnector():
         
      
     def togglePushButton(self, activate):
+        if not activate:
+            # Debut d'un traitement : on efface l'etat du precedent
+            self.dlg.progressBar.setValue(0)
+            self.dlg.lblProgress.setText(self.tr("Treatment running..."))
         self.dlg.pushRunRadianceButton.setEnabled(activate)
         self.dlg.pushRunBlueEmissionButton.setEnabled(activate)
         self.dlg.pushRunMNS.setEnabled(activate)
@@ -627,49 +639,57 @@ class ControllerConnector():
      
      
     def task_finished(self, context, indicator, successful, results):
-        # Affiche dans le journal les messages recus pendant l'execution de la tache
-        self.taskFeedback.flush(self.dlg.feedback)
-        if self.task.isCanceled():
-            self.dlg.progressBar.setValue(0)
-            self.dlg.feedback.pushWarning("Treatement canceled")
-            self.dlg.tabWidget.setCurrentWidget(self.dlg.tabLog)
-        elif bool(results): # elif successful:
-            # Certains algorithmes sautent des etapes (ex. sans raster bati) et n'atteignent pas 100%
-            self.dlg.progressBar.setValue(100)
-            for outputkey in results.keys():
-                if ".tif" in results[outputkey]:
-                    output_layer = qgsUtils.loadRasterLayer(results[outputkey])
-                else:
-                    output_layer = qgsUtils.loadVectorLayer(results[outputkey])
-                    
-                if output_layer.isValid():
-                    QgsProject.instance().addMapLayer(output_layer)
-                    
-                if indicator == self.RADIANCE:
-                    if ".tif" not in results[outputkey]:
-                        # styles.setCustomClassesInd_Pol_Category(output_layer, self.IND_FIELD_POL, self.CLASS_BOUNDS_IND_POL)
-                        bounds = styles.getQuantileBounds(output_layer, 'tot_mean', round_decimal=2)
-                        styles.setCustomClassesInd_Pol_Graduate(output_layer, 'tot_mean', bounds, round_decimal=2)
-                elif indicator == self.BLUE_EMISSION:
-                    if ".tif" not in results[outputkey]:
-                        styles.setCustomClassesInd_Pol_Category(output_layer, self.IND_FIELD_POL, self.CLASS_BOUNDS_IND_POL)
-                elif indicator == self.NB_LIGHT_SOURCES:
-                    if outputkey == AnalyseVisibilityLightSources.OUTPUT_NB_SRC_RASTER:
-                        # Raster du nombre de sources visibles (present si un raster bati/vegetation est fourni) :
-                        # meme style que le viewshed en haute resolution (viewshed_sources.qml)
-                        if output_layer.isValid():
-                            self.applyQmlStyle(output_layer, LightPointsViewshed.INPUT_TYPE_QML[self.INPUT_TYPE_HIGH_RES])
-                    elif ".tif" not in results[outputkey] and output_layer.isValid():
-                        self.applyQmlStyle(output_layer, AnalyseVisibilityLightSources.INPUT_TYPE_QML[self.nbLightInputType])
-                elif indicator == self.VIEWSHED:
-                    # Style applique uniquement dans l'onglet Medium resolution (pas pour la haute resolution)
-                    if self.viewshedInputType == self.INPUT_TYPE_MEDIUM_RES and outputkey == LightPointsViewshed.OUTPUT and output_layer.isValid():
-                        self.applyQmlStyle(output_layer, LightPointsViewshed.INPUT_TYPE_QML[self.viewshedInputType])
-        else: # FAIL
-             self.dlg.feedback.pushWarning("Treatement failed")
-             self.dlg.tabWidget.setCurrentWidget(self.dlg.tabLog)
-        self.togglePushButton(True)
-        self.task.disconnect()
-        self.taskRun = False
+        # finally : une erreur au chargement/style des sorties ne doit pas laisser l'interface bloquee
+        try:
+            # Affiche dans le journal les messages recus pendant l'execution de la tache
+            self.taskFeedback.flush(self.dlg.feedback)
+            if self.task.isCanceled():
+                self.dlg.progressBar.setValue(0)
+                self.dlg.lblProgress.setText(self.tr("Treatment canceled"))
+                self.dlg.feedback.pushWarning("Treatement canceled")
+                self.dlg.tabWidget.setCurrentWidget(self.dlg.tabLog)
+            elif bool(results): # elif successful:
+                # Certains algorithmes sautent des etapes (ex. sans raster bati) et n'atteignent pas 100%
+                self.dlg.progressBar.setValue(100)
+                # Sans ce message, une barre a 100% ne distingue pas un traitement termine d'un traitement en cours
+                self.dlg.lblProgress.setText(self.tr("Treatment finished"))
+                self.dlg.feedback.pushInfo("Treatment finished")
+                for outputkey in results.keys():
+                    if ".tif" in results[outputkey]:
+                        output_layer = qgsUtils.loadRasterLayer(results[outputkey])
+                    else:
+                        output_layer = qgsUtils.loadVectorLayer(results[outputkey])
+                        
+                    if output_layer.isValid():
+                        QgsProject.instance().addMapLayer(output_layer)
+                        
+                    if indicator == self.RADIANCE:
+                        if ".tif" not in results[outputkey]:
+                            # styles.setCustomClassesInd_Pol_Category(output_layer, self.IND_FIELD_POL, self.CLASS_BOUNDS_IND_POL)
+                            bounds = styles.getQuantileBounds(output_layer, 'tot_mean', round_decimal=2)
+                            styles.setCustomClassesInd_Pol_Graduate(output_layer, 'tot_mean', bounds, round_decimal=2)
+                    elif indicator == self.BLUE_EMISSION:
+                        if ".tif" not in results[outputkey]:
+                            styles.setCustomClassesInd_Pol_Category(output_layer, self.IND_FIELD_POL, self.CLASS_BOUNDS_IND_POL)
+                    elif indicator == self.NB_LIGHT_SOURCES:
+                        if outputkey == AnalyseVisibilityLightSources.OUTPUT_NB_SRC_RASTER:
+                            # Raster du nombre de sources visibles (present si un raster bati/vegetation est fourni) :
+                            # meme style que le viewshed en haute resolution (viewshed_sources.qml)
+                            if output_layer.isValid():
+                                self.applyQmlStyle(output_layer, LightPointsViewshed.INPUT_TYPE_QML[self.INPUT_TYPE_HIGH_RES])
+                        elif ".tif" not in results[outputkey] and output_layer.isValid():
+                            self.applyQmlStyle(output_layer, AnalyseVisibilityLightSources.INPUT_TYPE_QML[self.nbLightInputType])
+                    elif indicator == self.VIEWSHED:
+                        # Style applique uniquement dans l'onglet Medium resolution (pas pour la haute resolution)
+                        if self.viewshedInputType == self.INPUT_TYPE_MEDIUM_RES and outputkey == LightPointsViewshed.OUTPUT and output_layer.isValid():
+                            self.applyQmlStyle(output_layer, LightPointsViewshed.INPUT_TYPE_QML[self.viewshedInputType])
+            else: # FAIL
+                 self.dlg.lblProgress.setText(self.tr("Treatment failed"))
+                 self.dlg.feedback.pushWarning("Treatement failed")
+                 self.dlg.tabWidget.setCurrentWidget(self.dlg.tabLog)
+        finally:
+            self.togglePushButton(True)
+            self.task.disconnect()
+            self.taskRun = False
 
 

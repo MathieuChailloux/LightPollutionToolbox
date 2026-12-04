@@ -49,7 +49,6 @@ from qgis.core import (QgsProcessing,
 
                        QgsMessageLog)
 
-from processing.core.ProcessingConfig import ProcessingConfig
 from ..qgis_lib import utils, qgsUtils, qgsTreatments, styles
 
 
@@ -95,6 +94,11 @@ class LightPointsViewshed(QgsProcessingAlgorithm):
     INPUT_TYPE_QML = ['viewshed_sources.qml', 'viewshed_pixels.qml']
     OPERATOR = 'OPERATOR'
     OUTPUT = 'OutputViewshed'
+    # Au-dela, le rapport par point n'est pas ecrit dans le journal QGIS
+    MAX_REPORTED_POINTS = 1000
+    # Taille max (megapixels) du MNS pour garder le resultat en memoire ;
+    # remplace le reglage MEMORY_BUFFER_SIZE, absent de Processing dans QGIS 4
+    MAX_LIVE_MEMORY_MPX = 100
    
 
     PRECISIONS = ['Coarse','Normal', 'Fine']
@@ -284,6 +288,8 @@ class LightPointsViewshed(QgsProcessingAlgorithm):
         else:
             self.SLICED_RASTER_BATI = None
         
+        # TODO : les 5 etapes suivantes (extraction, ID, 3 calculatrices de champ) reecrivent chacune
+        # toute la couche de points (~65 s sur 893k points) : les fusionner en un seul 'native:refactorfields'
         # Extraire par localisation
         temp_path_pts = QgsProcessingUtils.generateTempFilename('temp_path_pts.gpkg')
         qgsTreatments.extractByLoc(self.inputLightPoints, outputs[self.EXTENT_ZONE],temp_path_pts, context=context,feedback=feedback)
@@ -366,17 +372,11 @@ class LightPointsViewshed(QgsProcessingAlgorithm):
             raise QgsProcessingException(err )
 
         elif points.count == 1:
-            operator=0
             live_memory = False
 
         else:
-            if (ProcessingConfig.getSetting('MEMORY_BUFFER_SIZE')) is None:
-                operator=0
-                live_memory = False
-            else:
-                live_memory = ( (dem.size[0] * dem.size[1]) / 1000000 <
-                               float(ProcessingConfig.getSetting(
-                                   'MEMORY_BUFFER_SIZE')))
+            # Resultat garde en memoire si le raster est assez petit, sinon ecrit sur disque a chaque point (lent)
+            live_memory = (dem.size[0] * dem.size[1]) / 1000000 < self.MAX_LIVE_MEMORY_MPX
         
         dem.set_buffer(self.operator, live_memory = live_memory)
             
@@ -444,16 +444,18 @@ class LightPointsViewshed(QgsProcessingAlgorithm):
         
         dem = None
 
-        txt = ("\n Analysis time: " + str(
+        lines = ["\n Analysis time: " + str(
             round((time.process_time() - start
-                                    ) / 60, 2)) + " minutes."
-              " \n.      RESULTS \n Point_ID, visible pixels, total pixels" )
-        
-        for l in report:
-            txt = txt + "\n" + ' , '.join(str(x) for x in l)
+                                    ) / 60, 2)) + " minutes.",
+                 " Points analysed: " + str(len(report))]
+        # Le detail par point devient enorme avec des centaines de milliers de points
+        # (points de pression) et fige le journal QGIS : on ne l'ecrit que pour peu de points
+        if len(report) <= self.MAX_REPORTED_POINTS:
+            lines.append(".      RESULTS \n Point_ID, visible pixels, total pixels")
+            lines += [' , '.join(str(x) for x in l) for l in report]
 
         # TODO : write to Results viewer !!
-        QgsMessageLog.logMessage( txt, "Viewshed info")
+        QgsMessageLog.logMessage("\n".join(lines), "Viewshed info")
           
         results = {}
         

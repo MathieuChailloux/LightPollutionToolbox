@@ -423,6 +423,8 @@ class Points:
         
         bounding_box = QgsRectangle(*extent) #* unpacks an argument list     
 
+        # TODO : index spatial construit uniquement pour filtrer sur l'emprise, puis lecture des entites
+        # une par une par identifiant : remplacer par QgsFeatureRequest().setFilterRect(bounding_box)
         if not spatial_index: #for intersect, not very helpful ...?
             s_index = QgsSpatialIndex()
             for f in self.layer.getFeatures():

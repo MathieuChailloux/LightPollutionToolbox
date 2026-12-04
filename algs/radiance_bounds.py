@@ -37,7 +37,6 @@ class RadianceBounds(QgsProcessingAlgorithm):
     OUTPUT_RASTER = 'OutputRaster'
     
 
-    results = {}
     
     def initAlgorithm(self, config=None):
     
@@ -57,6 +56,8 @@ class RadianceBounds(QgsProcessingAlgorithm):
     
     
     def processAlgorithm(self, parameters, context, model_feedback):
+        # Nouveau dict a chaque execution : un attribut de classe garderait les sorties des executions precedentes
+        self.results = {}
         # Use a multi-step feedback, so that individual child algorithm progress reports are adjusted for the
         # overall progress through the model
         step = 0

@@ -50,7 +50,6 @@ class StatisticsBlueEmissionGrid(QgsProcessingAlgorithm):
     IND_FIELD_POL = 'indice_pol'
     CLASS_BOUNDS_IND_POL = [0,1,2,3,4,5]
 
-    results = {}
     
     def initAlgorithm(self, config=None):
         self.addParameter(QgsProcessingParameterFeatureSource(self.EXTENT_ZONE, self.tr('Extent zone'), [QgsProcessing.SourceType.TypeVectorPolygon], defaultValue=None, optional=True))
@@ -79,6 +78,8 @@ class StatisticsBlueEmissionGrid(QgsProcessingAlgorithm):
         self.outputStatCalc = self.parameterAsOutputLayer(parameters,self.OUTPUT_STAT_CALC,context)       
     
     def processAlgorithm(self, parameters, context, model_feedback):
+        # Nouveau dict a chaque execution : un attribut de classe garderait les sorties des executions precedentes
+        self.results = {}
         # Use a multi-step feedback, so that individual child algorithm progress reports are adjusted for the
         # overall progress through the model
         step = 0

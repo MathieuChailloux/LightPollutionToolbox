@@ -267,6 +267,29 @@
     </message>
 </context>
 <context>
+    <name>ControllerConnector</name>
+    <message>
+        <location filename="../ui/controller.py" line="630"/>
+        <source>Treatment running...</source>
+        <translation>Traitement en cours...</translation>
+    </message>
+    <message>
+        <location filename="../ui/controller.py" line="648"/>
+        <source>Treatment canceled</source>
+        <translation>Traitement annulé</translation>
+    </message>
+    <message>
+        <location filename="../ui/controller.py" line="655"/>
+        <source>Treatment finished</source>
+        <translation>Traitement terminé</translation>
+    </message>
+    <message>
+        <location filename="../ui/controller.py" line="687"/>
+        <source>Treatment failed</source>
+        <translation>Traitement échoué</translation>
+    </message>
+</context>
+<context>
     <name>CreateMeshAlgorithm</name>
     <message>
         <location filename="../algs/DSFLI/mkReporting_algs.py" line="238"/>
