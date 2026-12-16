@@ -10,9 +10,9 @@
   </pipe-data-defined-properties>
   <pipe>
     <provider>
-      <resampling zoomedOutResamplingMethod="nearestNeighbour" maxOversampling="2" zoomedInResamplingMethod="nearestNeighbour" enabled="false"/>
+      <resampling zoomedInResamplingMethod="nearestNeighbour" enabled="false" maxOversampling="2" zoomedOutResamplingMethod="nearestNeighbour"/>
     </provider>
-    <rasterrenderer band="1" alphaBand="-1" classificationMax="2000" nodataColor="" type="singlebandpseudocolor" classificationMin="0" opacity="0.7">
+    <rasterrenderer classificationMin="0" type="singlebandpseudocolor" alphaBand="-1" classificationMax="2000" opacity="0.7" band="1" nodataColor="">
       <rasterTransparency/>
       <minMaxOrigin>
         <limits>None</limits>
@@ -23,7 +23,7 @@
         <stdDevFactor>2</stdDevFactor>
       </minMaxOrigin>
       <rastershader>
-        <colorrampshader labelPrecision="0" colorRampType="DISCRETE" minimumValue="0" maximumValue="2000" classificationMode="1" clip="0">
+        <colorrampshader clip="0" colorRampType="DISCRETE" classificationMode="1" maximumValue="2000" minimumValue="0" labelPrecision="0">
           <colorramp type="gradient" name="[source]">
             <Option type="Map">
               <Option type="QString" value="14,98,106,255,rgb:0.054902,0.3843137,0.4156863,1" name="color1"/>
@@ -32,17 +32,17 @@
               <Option type="QString" value="0" name="discrete"/>
               <Option type="QString" value="gradient" name="rampType"/>
               <Option type="QString" value="rgb" name="spec"/>
-              <Option type="QString" value="0.005;221,241,180,255,rgb:0.8666667,0.945098,0.7058824,1;rgb;ccw:0.01;254,223,153,255,rgb:0.9960784,0.8745098,0.6,1;rgb;ccw:0.025;145,203,168,255,rgb:0.5686275,0.7960784,0.6588235,1;rgb;ccw:0.125;245,144,83,255,rgb:0.9607843,0.5647059,0.3254902,1;rgb;ccw:0.25;239,24,13,255,rgb:0.9372549,0.0941176,0.0509804,1;rgb;ccw" name="stops"/>
+              <Option type="QString" value="0.01;145,203,168,255,rgb:0.5686275,0.7960784,0.6588235,1;rgb;ccw:0.025;221,241,180,255,rgb:0.8666667,0.945098,0.7058824,1;rgb;ccw:0.05;254,223,153,255,rgb:0.9960784,0.8745098,0.6,1;rgb;ccw:0.125;245,144,83,255,rgb:0.9607843,0.5647059,0.3254902,1;rgb;ccw:0.25;239,24,13,255,rgb:0.9372549,0.0941176,0.0509804,1;rgb;ccw" name="stops"/>
             </Option>
           </colorramp>
-          <item alpha="255" label="Très faible" color="#0e626a" value="0"/>
-          <item alpha="255" label="Faible" color="#ddf1b4" value="10"/>
-          <item alpha="255" label="Modérée" color="#fedf99" value="20"/>
-          <item alpha="255" label="Très faible à faible" color="#91cba8" value="50"/>
-          <item alpha="255" label="Forte" color="#f59053" value="250"/>
-          <item alpha="255" label="Forte à très forte" color="#ef180d" value="500"/>
-          <item alpha="255" label="Très forte" color="#ff00ff" value="10000"/>
-          <rampLegendSettings orientation="2" minimumLabel="" maximumLabel="" prefix="" useContinuousLegend="1" suffix="" direction="0">
+          <item alpha="255" value="0" label="Très faible" color="#0e626a"/>
+          <item alpha="255" value="20" label="Très faible à faible" color="#91cba8"/>
+          <item alpha="255" value="50" label="Faible" color="#ddf1b4"/>
+          <item alpha="255" value="100" label="Modérée" color="#fedf99"/>
+          <item alpha="255" value="250" label="Forte" color="#f59053"/>
+          <item alpha="255" value="500" label="Forte à très forte" color="#ef180d"/>
+          <item alpha="255" value="10000" label="Très forte" color="#ff00ff"/>
+          <rampLegendSettings maximumLabel="" orientation="2" direction="0" prefix="" minimumLabel="" useContinuousLegend="1" suffix="">
             <numericFormat id="basic">
               <Option type="Map">
                 <Option type="invalid" name="decimal_separator"/>
@@ -58,8 +58,8 @@
         </colorrampshader>
       </rastershader>
     </rasterrenderer>
-    <brightnesscontrast brightness="0" gamma="1" contrast="0"/>
-    <huesaturation grayscaleMode="0" invertColors="0" colorizeGreen="128" colorizeOn="0" colorizeBlue="128" saturation="0" colorizeRed="255" colorizeStrength="100"/>
+    <brightnesscontrast gamma="1" brightness="0" contrast="0"/>
+    <huesaturation grayscaleMode="0" colorizeGreen="128" invertColors="0" colorizeRed="255" saturation="0" colorizeOn="0" colorizeBlue="128" colorizeStrength="100"/>
     <rasterresampler maxOversampling="2"/>
     <resamplingStage>resamplingFilter</resamplingStage>
   </pipe>
