@@ -233,13 +233,14 @@ class LightPollutionToolboxPlugin(object):
             self.first_start = False
             
         self.dlg.initInterface()   
-        # show the dialog
-        self.dlg.show()
-        # Run the dialog event loop
-        self.dlg.exec()
-        # try:
-        # except (utils.UserError,
-        #         utils.InternalError,
-        #         utils.CustomException) as e:
-        #     utils.debug(traceback.format_exc())
-        #     feedbacks.launchDialog(self.dlg,self.tr("User error"),str(e))
+        try:
+            # show the dialog
+            self.dlg.show()
+            # Run the dialog event loop
+            # self.dlg.exec()
+            self.dlg.exec()
+        except (utils.UserError,
+                utils.InternalError,
+                utils.CustomException) as e:
+            utils.debug(traceback.format_exc())
+            feedbacks.launchDialog(self.dlg,self.tr("User error"),str(e))

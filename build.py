@@ -19,6 +19,8 @@ TO_COPY_DIRS = [
     "ui"
 ]
 
+EXCLUDE_FNAMES = ['build.py','i18n.py']
+
 def remove(path):
     print("remove {}".format(path))
     path = Path(path)
@@ -49,7 +51,7 @@ remove(ARCHIVE_DIR / "ui" / "old_ui_files")
 # Copie des fichiers racine
 for f in Path(ROOT_DIR).glob("*.py"):
     print("Copy file {}".format(f))
-    if f.name != "build.py":
+    if f.name not in EXCLUDE_FNAMES:
         print("Copy file {}".format(ROOT_DIR / f))
         shutil.copy2(ROOT_DIR / f, ARCHIVE_DIR)
 

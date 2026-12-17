@@ -25,10 +25,13 @@
 
 import time
 import datetime
+import threading
+
 
 from qgis.core import (
+    Qgis,
+    QgsMessageLog,
     QgsProcessingFeedback,
-    QgsProcessingMultiStepFeedback,
     QgsMessageLog,
     Qgis)
 from qgis.PyQt.QtCore import  QCoreApplication
@@ -251,3 +254,59 @@ class ProgressFeedback(QgsProcessingFeedback):
     def myClearLog(self):
         self.dlg.txtLog.clear()
         
+class BufferedFeedback(QgsProcessingFeedback):
+    """Feedback utilisable depuis un thread de tache : il ne touche pas a l'interface.
+
+    Les messages sont gardes en memoire, puis rejoues sur un autre feedback
+    (celui de l'interface) avec flush(), depuis le thread principal.
+    """
+
+    def __init__(self):
+        super().__init__()
+        self._lock = threading.Lock()
+        self._messages = []
+
+    def _add(self, method, message):
+        with self._lock:
+            self._messages.append((method, message))
+
+    def pushInfo(self, info):
+        self._add("pushInfo", info)
+
+    def pushWarning(self, warning):
+        self._add("pushWarning", warning)
+
+    def pushDebugInfo(self, info):
+        self._add("pushDebugInfo", info)
+
+    def pushCommandInfo(self, info):
+        self._add("pushCommandInfo", info)
+
+    def pushConsoleInfo(self, info):
+        self._add("pushConsoleInfo", info)
+
+    def reportError(self, error, fatalError=False):
+        # GDAL ecrit ses avertissements sur stderr : Processing les transmet comme des erreurs
+        if str(error).lstrip().startswith("Warning"):
+            self._add("pushWarning", error)
+        else:
+            self._add("reportError", error)
+
+    def clearMessages(self):
+        with self._lock:
+            self._messages = []
+
+    def flush(self, target):
+        """Rejoue les messages recus sur `target` puis vide le tampon (thread principal uniquement)."""
+        with self._lock:
+            messages, self._messages = self._messages, []
+        for method, message in messages:
+            try:
+                getattr(target, method)(message)
+            except (AttributeError, RuntimeError, TypeError,
+                    utils.CustomException, utils.UserError,
+                    utils.InternalError) as err:
+                # Le feedback de l'interface peut lever une exception sur reportError :
+                # on garde le message dans le journal sans interrompre la suite du traitement
+                utils.debug(str(err))
+                launchDialog(None,self.tr("User error"),str(message))
