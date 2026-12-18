@@ -4,7 +4,7 @@
 
 [general]
 name=LightPollutionToolbox
-qgisMinimumVersion=3.16
+qgisMinimumVersion=3.38
 qgisMaximumVersion=4.99
 description=Light pollution toolbox
 version=3.0.2

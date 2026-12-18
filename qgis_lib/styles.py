@@ -23,6 +23,7 @@
     Useful functions to perform rendering style operations.
 """
 
+from qgis.PyQt.QtCore import Qt
 from qgis.PyQt.QtGui import QColor
 from qgis.core import (
     QgsColorRampShader,
@@ -130,7 +131,7 @@ def setCustomClassesInd_Pol_Category(layer,fieldname,class_bounds):
         layer_style = {}
         layer_style['color'] = colorsIndPol[i]
         symbol_layer = QgsSimpleFillSymbolLayer.create(layer_style)
-        symbol_layer.setStrokeStyle(0) # no border
+        symbol_layer.setStrokeStyle(Qt.PenStyle.NoPen) # no border
         if symbol_layer is not None:
             symbol.changeSymbolLayer(0, symbol_layer)
         category = QgsRendererCategory(class_bounds[i],symbol,str(class_bounds[i]))
@@ -145,7 +146,7 @@ def setCustomClassesInd_Pol_Graduate(layer,fieldname,class_bounds, round_decimal
         layer_style = {}
         layer_style['color'] = colorsIndPol[i]
         symbol_layer = QgsSimpleFillSymbolLayer.create(layer_style)
-        symbol_layer.setStrokeStyle(0) # no border
+        symbol_layer.setStrokeStyle(Qt.PenStyle.NoPen) # no border
         if symbol_layer is not None:
             symbol.changeSymbolLayer(0, symbol_layer)
         if i == len(class_bounds)-1: # dernier élément

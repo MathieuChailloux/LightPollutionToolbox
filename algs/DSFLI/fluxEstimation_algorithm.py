@@ -1,32 +1,31 @@
 
 import os, csv, re, datetime
 
-from qgis.PyQt.QtCore import QCoreApplication, QVariant
+from qgis.PyQt.QtCore import QMetaType
 
-from qgis.core import (QgsProcessing,
-                       QgsProcessingAlgorithm,
-                       QgsProcessingParameterFeatureSource,
-                       QgsProcessingParameterString,
-                       QgsProcessingParameterBoolean,
-                       QgsProcessingParameterVectorDestination,
-                       QgsProcessingParameterFile,
-                       QgsProcessingParameterField,
-                       QgsProcessingParameterNumber,
-                       QgsProcessingException,
-                       QgsField)
-                       
+from qgis.core import (
+    QgsProcessingParameterFeatureSource,
+    QgsProcessingParameterString,
+    QgsProcessingParameterBoolean,
+    QgsProcessingParameterVectorDestination,
+    QgsProcessingParameterFile,
+    QgsProcessingParameterField,
+    QgsProcessingParameterNumber,
+    QgsProcessingException,
+    QgsField)
+
 from ...qgis_lib import qgsUtils
 
-        
+
 class FluxEstimAlg(qgsUtils.BaseProcessingAlgorithm):
 
     def group(self):
         return self.tr('Light Flux Estimation')
-        
+
     def groupId(self):
         return self.tr('fluxEstim')
-        
-        
+
+
 class FluxEstimationAlgorithm(FluxEstimAlg):
 
     ALG_NAME = 'fluxEstim'
@@ -39,9 +38,9 @@ class FluxEstimationAlgorithm(FluxEstimAlg):
     LED_ASSOC = 'LED_ASSOC'
     FLUX_ASSOC = 'FLUX_ASSOC'
     OUTPUT = 'OUTPUT'
-    
+
     DEFAULT_LED_ASSOC = "C:/Users/fdrmc/AppData/Roaming/QGIS/QGIS3/profiles/default/python/plugins/LightPollutionToolbox/assets/LED_eff.csv"
-    
+
     LAMP_TYPE_FIELD = 'Lampe - Modèle lampe'
     LAMP_MODEL_FIELD = 'Luminaire - Libellé luminaire'
     LAMP_PW_FIELD = 'Lampe - Puissance lampe'
@@ -55,9 +54,9 @@ class FluxEstimationAlgorithm(FluxEstimAlg):
         "TRES BASSE TENSION" : 300,
         "PAR" : 60
     }
-        
+
     shp_flux_assoc = [ (50,80), (70,90), (100,100), (150,110), (250,120), (400,120), (600,130) ]
-        
+
 # LED
 # SODIUM BLANC
 # SODIUM BASSE PRESSION
@@ -84,7 +83,7 @@ class FluxEstimationAlgorithm(FluxEstimAlg):
                         feedback.pushDebugInfo("Could not parse " + str(row))
         else:
             raise QgsProcessingException("File " + str(fname) + " does not exist")
-    
+
     def getSHPFlux(self,pw):
         pw_int = int(pw)
         if pw_int <= 0:
@@ -102,10 +101,10 @@ class FluxEstimationAlgorithm(FluxEstimAlg):
             return 130
         else:   
             raise QgsProcessingException("Unexpected power : " + str(pw_int)+ " " + str(k) + " " + str(v))
-    
+
     def getSBPFlux(self,pw):
         return (pw * 0.4) + 107
-    
+
     def getLEDFlux(self,feat):
         lamp_model = str(feat[self.LAMP_MODEL_FIELD])
         if lamp_model in self.led_flux_eff:
@@ -114,7 +113,7 @@ class FluxEstimationAlgorithm(FluxEstimAlg):
             if len(k) > 3 and lamp_model.startswith(k):
                 return v
         return 160
-        
+
     def getFluxEff(self,feat,feedback):
         lamp_type = feat[self.LAMP_TYPE_FIELD]
         pw = feat[self.LAMP_PW_FIELD]
@@ -129,7 +128,7 @@ class FluxEstimationAlgorithm(FluxEstimAlg):
         else:
             feedback.pushInfo("Could not compute flux efficiency for " + str(feat))
             return 0
-    
+
     def initAlgorithm(self, config=None):
         self.addParameter(
             QgsProcessingParameterFeatureSource(
@@ -169,9 +168,9 @@ class FluxEstimationAlgorithm(FluxEstimAlg):
                 self.OUTPUT,
                 self.tr('Output layer'),
                 optional=True))
-                
+
     def processAlgorithm(self, parameters, context, feedback):
-        
+
         # Parameters
         lighting = self.parameterAsVectorLayer(parameters, self.LIGHTING, context)
         fieldname = self.parameterAsString(parameters,self.FLUX_FIELD_NAME,context)
@@ -179,17 +178,17 @@ class FluxEstimationAlgorithm(FluxEstimAlg):
             raise QgsProcessingException("No field given for light flux")
         overwrite = self.parameterAsBool(parameters, self.OVERWRITE, context)
         filename = self.parameterAsFile(parameters,self.LED_ASSOC,context)
-        
+
         if filename:
             self.parseLEDFile(filename,feedback)
             feedback.pushDebugInfo(str(self.led_flux_eff))
         else:
             feedback.pushInfo("No file given for LED light efficacy")
-        
+
         flux_eff_name = 'flux_eff'
         flux_eff_field = QgsField(flux_eff_name, QMetaType.Type.Double)
         new_fields = [flux_eff_field]
-        
+
         field_exists = fieldname in lighting.fields().names()
         if not field_exists:
             flux_field = QgsField(fieldname, QMetaType.Type.Double)
@@ -200,7 +199,7 @@ class FluxEstimationAlgorithm(FluxEstimAlg):
             raise QgsProcessingException("Flux field " + str(fieldname) + " already exists")
         lighting.dataProvider().addAttributes(new_fields)
         lighting.updateFields()
-        
+
         lighting.startEditing()
         for feat in lighting.getFeatures():
             flux_eff = 0
@@ -217,18 +216,18 @@ class FluxEstimationAlgorithm(FluxEstimAlg):
             feat[fieldname] = flux
             feat[flux_eff_name] = flux_eff
             lighting.updateFeature(feat)
-        
+
         feedback.pushInfo("")
         lighting.commitChanges()
-            
+
         return { self.OUTPUT : None }
-        
-        
+
+
 
 class FluxTimeAlgorithm(FluxEstimAlg):
 
     ALG_NAME = 'fluxHour'
-    
+
     LIGHTING = 'LIGHTING'
     FLUX_FIELD = 'FLUX_FIELD'
     SHUTDOWN_FIELD = 'SHUTDOWN_FIELD'
@@ -238,62 +237,20 @@ class FluxTimeAlgorithm(FluxEstimAlg):
     OUTPUT_FIELD = 'OUTPUT_FIELD'
     OVERWRITE = 'OVERWRITE'
     OUTPUT = 'OUTPUT'
-    
+
     DEFAULT_SUNSET = 20
     DEFAULT_SUNRISE = 7
-    
-    pattern = re.compile("\(([AE\d]+)-([AE\d]+)\),(\d+)")
+
+    pattern = re.compile(r"\(([AE\d]+)-([AE\d]+)\),(\d+)")
 
     def displayName(self):
         return self.tr('Light Flux Per Hour')
-    
+
     def getHourFlux(self,flux,shutdown,hour,sunset,sunrise,feedback):
         #feedback.pushDebugInfo("feedback = " + str(feedback))
-        if not flux or not shutdown:
-            return flux
-        if True:
-            return flux
-        if shutdown:
-            # regexp
-            feedback.pushDebugInfo("Shutdown = " + str(shutdown))
-            shutdown = shutdown[1:-1]
-            feedback.pushDebugInfo("Shutdown = " + str(shutdown))
-            ranges = re.split(';',shutdown)
-            for range in ranges:
-                res_match = pattern.match(range)
-                if not res_match:
-                    feedback.pushInfo("Could not find matching range in " + str(range))
-                    return flux
-                start = res_match.group(1)
-                end = res_match.group(2)
-                coeff = int(res_match.group(3))
-                feedback.pushDebugInfo("start = " + str(start))
-                feedback.pushDebugInfo("end = " + str(end))
-                feedback.pushDebugInfo("coeff = " + str(coeff))
-                try:
-                    start_time = sunset if start in ["A","E"] else int(start)
-                    # start_time = datetime.time(hour=sstart)
-                    end_time = sunrise if end in ["A","E"] else int(end)
-                    # end_time = datetime.time(hour=eend)
-                    # hour_time = datetime.time(hour=hour)
-                    hour_time = hour
-                    feedback.pushDebugInfo("start_time = " + str(start_time))
-                    feedback.pushDebugInfo("end_time = " + str(end_time))
-                    feedback.pushDebugInfo("hour_time = " + str(hour_time))
-                    if (start_time > end_time and (start_time <= hour_time or hour_time < end_time)):
-                        new_flux = int(flux * (coeff / 100))
-                        return new_flux
-                    elif (start_time <= hour_time and hour_time < end_time):
-                        new_flux = int(flux * (coeff / 100))
-                        return new_flux
-                    else:
-                        continue
-                except ValueError as e:
-                    feedback.pushInfo("Ignoring error " + str(e))
-                    continue
-                    #raise e
-            return flux
-            
+        return flux
+
+
     def initAlgorithm(self, config=None):
         self.addParameter(
             QgsProcessingParameterFeatureSource(
@@ -348,11 +305,11 @@ class FluxTimeAlgorithm(FluxEstimAlg):
                 self.OUTPUT,
                 self.tr('Output layer'),
                 optional=True))
-                
-        
-    
+
+
+
     def processAlgorithm(self, parameters, context, feedback):
-    
+
         # Parameters
         lighting = self.parameterAsVectorLayer(parameters, self.LIGHTING, context)
         flux_field = self.parameterAsString(parameters,self.FLUX_FIELD,context)
@@ -363,8 +320,8 @@ class FluxTimeAlgorithm(FluxEstimAlg):
         sunrise = self.parameterAsInt(parameters,self.SUNRISE,context)
         out_fieldname = self.parameterAsString(parameters,self.OUTPUT_FIELD,context)
         overwrite_flag = self.parameterAsBool(parameters,self.OVERWRITE,context)
-        
-        # Creates new field        
+
+        # Creates new field
         field_exists = out_fieldname in lighting.fields().names()
         if not field_exists:
             new_field = QgsField(out_fieldname, QMetaType.Type.Int)
@@ -373,7 +330,7 @@ class FluxTimeAlgorithm(FluxEstimAlg):
         elif not overwrite_flag:
             raise QgsProcessingException("Flux '" + out_fieldname + "'field already exists")
         lighting.updateFields()
-        
+
         # Iteration on features
         lighting.startEditing()
         for feat in lighting.getFeatures():
@@ -396,5 +353,5 @@ class FluxTimeAlgorithm(FluxEstimAlg):
            # pass
         feedback.pushInfo("")
         lighting.commitChanges()
-            
+
         return { self.OUTPUT : None }

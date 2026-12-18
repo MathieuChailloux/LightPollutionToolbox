@@ -23,40 +23,31 @@ from os import path
 
 from qgis.PyQt.QtCore import QCoreApplication
 
-from plugins.processing.gui import MessageBarProgress
+from qgis.core import (
+    QgsProcessing,
+    QgsProcessingMultiStepFeedback,
+    QgsProcessingParameterDefinition,
+    QgsProcessingAlgorithm,
+    QgsProcessingParameterFeatureSource,
+    QgsProcessingParameterRasterLayer,
+    QgsProcessingParameterRasterDestination,
+    NULL,
+    QgsProcessingUtils,
+    #individual files
+    QgsProcessingParameterBoolean,
+    QgsProcessingParameterNumber,
+    QgsProcessingParameterField,
+    QgsProcessingParameterEnum,
+    QgsProcessingException,
+    QgsMessageLog)
 
-from qgis.core import (QgsProcessing,
-                       QgsProcessingMultiStepFeedback,
-                       QgsProcessingParameterDefinition,
-                       QgsProcessingParameterVectorLayer,
-                       QgsProcessingAlgorithm,
-                       QgsProcessingParameterFeatureSource,
-                       QgsProcessingParameterRasterLayer,
-                       QgsProcessingParameterRasterDestination,
-                       NULL,
-                       QgsProcessingUtils,
-                       #individual files
-                       QgsProcessingOutputRasterLayer,
-
-                       
-                      QgsProcessingParameterBoolean,
-                      QgsProcessingParameterNumber,
-                      QgsProcessingParameterField,
-                       QgsProcessingParameterEnum ,
-                      QgsProcessingParameterFile,
-
-                      QgsProcessingException,
-
-                       QgsMessageLog)
-
-from ..qgis_lib import utils, qgsUtils, qgsTreatments, styles
+from ..qgis_lib import qgsUtils, qgsTreatments
 
 
 from .modules import visibility as ws
 from .modules import Points as pts
 from .modules import Raster as rst
 
-import numpy as np
 import time
 
 def tr_static(string):
@@ -77,11 +68,11 @@ class LightPointsViewshed(QgsProcessingAlgorithm):
     RADIUS_ANALYSIS_FIELD = 'RadiusAnalysisField'
     RASTER_BATI_INPUT = 'RasterBatiInput'
     SLICED_RASTER_BATI = 'SlicedRasterBati'
-    
+
     OBSERVER_FIELD = 'observ_hgt' # old target_hgt
     SOURCE_FIELD = 'source_hgt' # old observ_hgt
     RADIUS_FIELD = 'radius'
-    
+
     USE_CURVATURE = 'USE_CURVATURE'
     REFRACTION = 'REFRACTION'
     PRECISION = 'PRECISION'
@@ -99,26 +90,26 @@ class LightPointsViewshed(QgsProcessingAlgorithm):
     # Taille max (megapixels) du MNS pour garder le resultat en memoire ;
     # remplace le reglage MEMORY_BUFFER_SIZE, absent de Processing dans QGIS 4
     MAX_LIVE_MEMORY_MPX = 100
-   
+
 
     PRECISIONS = ['Coarse','Normal', 'Fine']
 
-   
+
     TYPES = ['Binary viewshed', 'Depth below horizon','Horizon' ]
 #              'Horizon - intermediate', 'Projected horizon']
 
-  
+
     OPERATORS = [ 'Addition', "Minimum", "Maximum"]
 
     def initAlgorithm(self, config=None):
-        
+
         self.addParameter(QgsProcessingParameterFeatureSource(self.EXTENT_ZONE, self.tr('Extent zone'), [QgsProcessing.SourceType.TypeVectorPolygon], defaultValue=None, optional=True))
         self.addParameter(QgsProcessingParameterFeatureSource(self.LIGHT_PTS_INPUT, self.tr('Light points extraction'), [QgsProcessing.SourceType.TypeVectorPoint], defaultValue=None))
         self.INPUT_TYPES = [
             self.tr('High resolution (light sources)'),
             self.tr('Low resolution (radiance pixels)')]
         self.addParameter(QgsProcessingParameterEnum(self.INPUT_TYPE, self.tr('Input type'), self.INPUT_TYPES, defaultValue=0))
-        
+
         self.addParameter(QgsProcessingParameterField(self.LIGHT_SOURCE_HEIGHT_FIELD, self.tr('Source light height field'), optional=True, type=QgsProcessingParameterField.DataType.Any, parentLayerParameterName=self.LIGHT_PTS_INPUT, allowMultiple=False,defaultValue=None))
         self.addParameter(
             QgsProcessingParameterNumber(
@@ -126,7 +117,7 @@ class LightPointsViewshed(QgsProcessingAlgorithm):
                 self.tr('Source light height (if no field), meters'),
                 type=QgsProcessingParameterNumber.Type.Double,
                 defaultValue=6))
-        
+
         self.addParameter(QgsProcessingParameterNumber(self.OBSERVER_HEIGHT, self.tr('Observer height (0, 1, 6, meters)'), type=QgsProcessingParameterNumber.Type.Double, minValue=0, defaultValue=1))
 
         self.addParameter(QgsProcessingParameterField(self.RADIUS_ANALYSIS_FIELD, self.tr('Radius of analysis field for visibility'), optional=True, type=QgsProcessingParameterField.DataType.Any, parentLayerParameterName=self.LIGHT_PTS_INPUT, allowMultiple=False,defaultValue=None))
@@ -134,7 +125,7 @@ class LightPointsViewshed(QgsProcessingAlgorithm):
 
         # self.addParameter(
             # QgsProcessingParameterFeatureSource(
-  
+
             # self.OBSERVER_POINTS,
             # self.tr('Sources location(s)'),
             # [QgsProcessing.TypeVectorPoint]))
@@ -142,9 +133,9 @@ class LightPointsViewshed(QgsProcessingAlgorithm):
         self.addParameter(QgsProcessingParameterRasterLayer
                           (self.DEM,
             self.tr('DSM (Digital surface model)')))
-            
+
         self.addParameter(QgsProcessingParameterRasterLayer(self.RASTER_BATI_INPUT, self.tr('Raster buildings vegetation'),defaultValue=None,optional=True))
-        
+
         self.addParameter(QgsProcessingParameterBoolean(
             self.USE_CURVATURE,
             self.tr('Take in account Earth curvature'),
@@ -155,8 +146,8 @@ class LightPointsViewshed(QgsProcessingAlgorithm):
             self.tr('Analysis type'),
             self.TYPES, defaultValue=0)
         param.setFlags(param.flags() | QgsProcessingParameterDefinition.Flag.FlagAdvanced)
-        self.addParameter(param)     
-        
+        self.addParameter(param) 
+
         param = QgsProcessingParameterNumber(
             self.REFRACTION,
             self.tr('Atmoshpheric refraction'),
@@ -164,13 +155,7 @@ class LightPointsViewshed(QgsProcessingAlgorithm):
             defaultValue=0.13, optional=False, minValue=0.0, maxValue=1.0)
         param.setFlags(param.flags() | QgsProcessingParameterDefinition.Flag.FlagAdvanced)
         self.addParameter(param)
-        
-##        self.addParameter(QgsProcessingParameterEnum (
-##            self.PRECISION,
-##            self.tr('Algorithm precision'),
-##            self.PRECISIONS,
-##            defaultValue=1))
-        
+
         param = QgsProcessingParameterEnum (
             self.OPERATOR,
             self.tr('Combining multiple outputs'),
@@ -178,14 +163,14 @@ class LightPointsViewshed(QgsProcessingAlgorithm):
             defaultValue=0)
         param.setFlags(param.flags() | QgsProcessingParameterDefinition.Flag.FlagAdvanced)
         self.addParameter(param)
-        
+
         self.addParameter(
             QgsProcessingParameterRasterDestination(
                 self.OUTPUT,
             self.tr("Output file")))
 
     # def shortHelpString(self):
-        
+
         # curr_dir = path.dirname(path.realpath(__file__))
         # h = (f"""
             # Produces a visibility map where each observer point on a terrain model. The output can be:
@@ -196,9 +181,9 @@ class LightPointsViewshed(QgsProcessingAlgorithm):
             # </ul>
 
             # Terrain model used should be in the same projection system as viewpoints file (preferably the one used in "Create viewpoints" routine).
-            
+
             # When multiple observer points are used, individual viewsheds will be combined according to the Combinig multiple ouptuts option.
-          
+
             # <h3>Parameters</h3>
 
             # <ul>
@@ -207,49 +192,49 @@ class LightPointsViewshed(QgsProcessingAlgorithm):
             # </ul>
 
             # For more see <a href="http://zoran-cuckovic.github.io/QGIS-visibility-analysis/help_qgis3.html">help online</a>.
-            
+
             # If you find this tool useful, consider to :
-                 
+ 
              # <a href='https://ko-fi.com/D1D41HYSW' target='_blank'><img height='30' style='border:0px;height:36px;' src='{curr_dir}/kofi2.webp' /></a>
-            
+
 			# This GIS tool is intended for peaceful use !
 			# <img height='80' style='border:0px;height:36px;' src='{curr_dir}/ukraine.png'/>
 			
 			# """) 
 
-        # return h            
+        # return h
 
     # #---------- not working ---------------- 
     # def helpUrl(self):
         # return 'https://zoran-cuckovic.github.io/QGIS-visibility-analysis/help_qgis3.html'
     # # for local file : QUrl.fromLocalFile(os.path.join(helpPath, '{}.html'.format(self.grass7Name))).toString()
-        
+
     def parseParams(self, parameters, context, feedback):
         self.inputExtent = qgsTreatments.parameterAsSourceLayer(self, parameters,self.EXTENT_ZONE,context,feedback=feedback)[1] 
         self.inputLightPoints = qgsTreatments.parameterAsSourceLayer(self, parameters,self.LIGHT_PTS_INPUT,context,feedback=feedback)[1] 
-        
+
         self.inputRasterBatiVege = self.parameterAsRasterLayer(parameters, self.RASTER_BATI_INPUT, context)
-        
+
         self.raster = self.parameterAsRasterLayer(parameters,self.DEM, context)
         self.useEarthCurvature = self.parameterAsBool(parameters,self.USE_CURVATURE,context)
         self.refraction = self.parameterAsDouble(parameters,self.REFRACTION,context)
         self.precision = 1#self.parameterAsInt(parameters,self.PRECISION,context)
         self.analysis_type = self.parameterAsInt(parameters,self.ANALYSIS_TYPE, context)
         self.input_type = self.parameterAsEnum(parameters, self.INPUT_TYPE, context)
-        self.operator = self.parameterAsInt(parameters,self.OPERATOR,context) +1       
+        self.operator = self.parameterAsInt(parameters,self.OPERATOR,context) +1
 
         self.output_path = self.parameterAsOutputLayer(parameters,self.OUTPUT,context)
 
-        
+
     def processAlgorithm(self, parameters, context, feedback):
-        
+
         feedback = QgsProcessingMultiStepFeedback(100, feedback)
         self.parseParams(parameters,context, feedback)
         outputs = {}
-                
+
         # observers = self.parameterAsSource(parameters,self.OBSERVER_POINTS,context)
-        
-        
+
+
         # Test projection des input sont bien en unité métrique
         if self.inputExtent is not None or self.inputExtent != NULL:
             qgsUtils.checkProjectionUnit(self.inputExtent)
@@ -257,10 +242,10 @@ class LightPointsViewshed(QgsProcessingAlgorithm):
         qgsUtils.checkProjectionUnit(self.raster)
         if self.inputRasterBatiVege is not None:
             qgsUtils.checkProjectionUnit(self.inputRasterBatiVege)
-        
-        
-# --------------- get observers (light points) ------------------       
-        
+
+
+# --------------- get observers (light points) ------------------
+
         feedback.setCurrentStep(0)
         # Extraire l'emprise de la couche
         # Si emprise non présente, on prend celle du raster
@@ -269,7 +254,7 @@ class LightPointsViewshed(QgsProcessingAlgorithm):
             qgsTreatments.applyGetLayerExtent(self.raster, extent_zone, context=context,feedback=feedback)
             outputs[self.EXTENT_ZONE] = qgsUtils.loadVectorLayer(extent_zone)
             # outputs[self.EXTENT_ZONE] = qgsTreatments.applyGetLayerExtent(self.inputLightPoints, extent_zone, context=context,feedback=feedback)
-            
+
         else:
             # Tampon
             expr = parameters[self.RADIUS_ANALYSIS]
@@ -280,27 +265,27 @@ class LightPointsViewshed(QgsProcessingAlgorithm):
             extent_zone = QgsProcessingUtils.generateTempFilename('extent_zone.gpkg')
             qgsTreatments.applyGetLayerExtent(outputs['ExtentTemp'], extent_zone, context=context,feedback=feedback)
             outputs[self.EXTENT_ZONE] = qgsUtils.loadVectorLayer(extent_zone)
-            
-        
+
+
         # Découper le raster Bati selon une emprise
         if self.inputRasterBatiVege is not None:
             outputs[self.SLICED_RASTER_BATI] = qgsTreatments.applyClipRasterByExtent(self.inputRasterBatiVege, outputs[self.EXTENT_ZONE], QgsProcessing.TEMPORARY_OUTPUT, context=context,feedback=feedback)
         else:
             self.SLICED_RASTER_BATI = None
-        
+
         # TODO : les 5 etapes suivantes (extraction, ID, 3 calculatrices de champ) reecrivent chacune
         # toute la couche de points (~65 s sur 893k points) : les fusionner en un seul 'native:refactorfields'
         # Extraire par localisation
         temp_path_pts = QgsProcessingUtils.generateTempFilename('temp_path_pts.gpkg')
         qgsTreatments.extractByLoc(self.inputLightPoints, outputs[self.EXTENT_ZONE],temp_path_pts, context=context,feedback=feedback)
         outputs['LocalisationPointsExtraction'] = qgsUtils.loadVectorLayer(temp_path_pts)
-        
+
 
         # Ajouter un champ auto-incrémenté
         temp_path_auto_incr = QgsProcessingUtils.generateTempFilename('temp_path_auto_incr.gpkg')
         qgsTreatments.applyAutoIncrementField(outputs['LocalisationPointsExtraction'], 'ID', temp_path_auto_incr, context=context,feedback=feedback)
         outputs['AddFieldIncr'] = qgsUtils.loadVectorLayer(temp_path_auto_incr)
-        
+
 
         # Calculatrice de champ observateur (target)
         formula = parameters[self.OBSERVER_HEIGHT]
@@ -308,18 +293,18 @@ class LightPointsViewshed(QgsProcessingAlgorithm):
         temp_path_obs = QgsProcessingUtils.generateTempFilename('temp_path_obs.gpkg')
         qgsTreatments.applyFieldCalculator(outputs['AddFieldIncr'], self.OBSERVER_FIELD, temp_path_obs, formula, 10, 4, 0, context=context,feedback=feedback)
         outputs['CalculFieldObserv'] = qgsUtils.loadVectorLayer(temp_path_obs)
-        
+
 
         # Calculatrice de champ radius
         if parameters[self.RADIUS_ANALYSIS_FIELD] != "" and parameters[self.RADIUS_ANALYSIS_FIELD] is not None and parameters[self.RADIUS_ANALYSIS_FIELD] != NULL:
             formula = '"'+parameters[self.RADIUS_ANALYSIS_FIELD]+'"'
         else:
             formula = parameters[self.RADIUS_ANALYSIS]
-        
+
         temp_path_radius = QgsProcessingUtils.generateTempFilename('temp_path_radius.gpkg')
         qgsTreatments.applyFieldCalculator(outputs['CalculFieldObserv'],self.RADIUS_FIELD,temp_path_radius, formula, 10, 4, 0, context=context,feedback=feedback)
         outputs['CalculFieldRadius'] = qgsUtils.loadVectorLayer(temp_path_radius)
-        
+
         # Mise à 0 nécessaire de la hauteur de la source si interescte le bati ou la végétation
         feedback.setCurrentStep(1)
         # Calculatrice de champ hauteur source lumière (si intersection : DN non NULL, on met la hauteur à 0
@@ -331,7 +316,7 @@ class LightPointsViewshed(QgsProcessingAlgorithm):
         # Raster vers vecteur du raster bati vegetation
         if self.SLICED_RASTER_BATI is not None:
             outputs['PolygoniseBatiVege'] = qgsTreatments.applyPolygonize(outputs[self.SLICED_RASTER_BATI], 'DN', QgsProcessing.TEMPORARY_OUTPUT, context=context, feedback=feedback)
-            
+
             # Jointure par localisation entre les points et bati-végétation
             temp_path_join_pts_bati = QgsProcessingUtils.generateTempFilename('temp_path_join_pts_bati.gpkg')
             qgsTreatments.joinByLoc(outputs['CalculFieldRadius'],outputs['PolygoniseBatiVege'],predicates=[0],out_path=temp_path_join_pts_bati,discard=False,method=1,context=context,feedback=feedback)
@@ -352,13 +337,13 @@ class LightPointsViewshed(QgsProcessingAlgorithm):
         raster_path= temp_decoup_raster
         # raster_path = self.raster.source()
         dem = rst.Raster(raster_path, output=self.output_path)
-        
+
 
         # Get result of first points extractions
         points = pts.Points(outputs['LightPoints']) #pts.Points(observers)
-        
+
         miss = points.test_fields(["source_hgt", "radius"])
-        
+
         if miss:
             err= " \n ****** \n ERROR! \n Missing fields: \n" + "\n".join(miss)
             feedback.reportError(err, fatalError = True)
@@ -377,9 +362,9 @@ class LightPointsViewshed(QgsProcessingAlgorithm):
         else:
             # Resultat garde en memoire si le raster est assez petit, sinon ecrit sur disque a chaque point (lent)
             live_memory = (dem.size[0] * dem.size[1]) / 1000000 < self.MAX_LIVE_MEMORY_MPX
-        
+
         dem.set_buffer(self.operator, live_memory = live_memory)
-            
+
         # prepare the output raster
         if not live_memory:
             # !! we cannot use compression because of a strange memory bloat 
@@ -387,29 +372,29 @@ class LightPointsViewshed(QgsProcessingAlgorithm):
             dem.write_output(self.output_path, compression = False)
 
         pt = points.pt #this is a dict of obs. points
-# --------------------- analysis ----------------------   
+# --------------------- analysis ----------------------
 
         start = time.process_time()
         report = []
 
-        
+
         #for speed and convenience, use maximum sized window for all analyses
-        
+
         dem.set_master_window(points.max_radius,
                             size_factor = self.precision ,
                             background_value=0,
                             pad = self.precision>0,
                             curvature =self.useEarthCurvature,
                             refraction = self.refraction )
-        
+
 
 
         cnt = 0
-       
-        for id1 in pt :     
+
+        for id1 in pt : 
 
             if feedback.isCanceled():  break
-          
+
 
             matrix_vis = ws.viewshed_raster (self.analysis_type, pt[id1], dem,
                                           interpolate = self.precision > 0)
@@ -429,8 +414,8 @@ class LightPointsViewshed(QgsProcessingAlgorithm):
             dem.set_mask(*mask)
 
             r = dem.add_to_buffer (matrix_vis, report = True)
-            
-            
+
+
             report.append([pt[id1]["id"],*r])
 
             cnt += 1
@@ -438,10 +423,10 @@ class LightPointsViewshed(QgsProcessingAlgorithm):
             feedback.setCurrentStep(1+int((cnt/points.count) *99))
             # feedback.setProgress(int((cnt/points.count) *100))
             if feedback.isCanceled(): return {}
-                
-       
+
+
         if live_memory: dem.write_output(self.output_path)
-        
+
         dem = None
 
         lines = ["\n Analysis time: " + str(
@@ -456,28 +441,28 @@ class LightPointsViewshed(QgsProcessingAlgorithm):
 
         # TODO : write to Results viewer !!
         QgsMessageLog.logMessage("\n".join(lines), "Viewshed info")
-          
+
         results = {}
-        
+
         # TODO : marche pas
         # temp_decoup_raster = QgsProcessingUtils.generateTempFilename('temp_decoup_raster.tif')
         # qgsTreatments.applyClipRasterByExtent(self.output_path, outputs[self.EXTENT_ZONE], temp_decoup_raster, context=context,feedback=feedback)
         # self.output_path = qgsUtils.loadRasterLayer(temp_decoup_raster)
-        
+
         results[self.OUTPUT] = self.output_path
         self.results = results
 
-            
+
         # for output in self.outputDefinitions():
             # outputName = output.name()
-                
+
             # if outputName in parameters :
                 # results[outputName] = parameters[outputName]
 
-    
+
         return results
 
-    
+
     def postProcessAlgorithm(self, context, feedback):
         # # Results are missing when the algorithm was canceled
         # results = getattr(self, 'results', {})
@@ -508,14 +493,14 @@ class LightPointsViewshed(QgsProcessingAlgorithm):
         """
 
         return 'LightPointsViewshed'
-    
+
     def displayName(self):
         """
         Returns the translated algorithm name, which should be used for any
         user-visible display of the algorithm name.
         """
         return self.tr('Calcul of Viewshed')
-    
+
     def group(self):
         """
         Returns the name of the group this algorithm belongs to. This string

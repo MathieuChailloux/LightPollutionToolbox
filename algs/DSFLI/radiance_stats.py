@@ -30,6 +30,7 @@ __copyright__ = '(C) 2020 by Mathieu Chailloux'
 
 __revision__ = '$Format:%H$'
 
+from qgis.PyQt.QtCore import QMetaType
 from qgis.core import (
     QgsProcessing,
     QgsFeatureSink,
@@ -62,7 +63,7 @@ class RadianceStats(qgsUtils.BaseProcessingAlgorithm):
     POPULATION_FIELD = 'POPULATION_FIELD'
     SURFACE_FIELD = 'SURFACE_FIELD'
     OUTPUT = 'OUTPUT'
-    
+
     DEFAULT_POP_FIELD = 'POPULATION'
     DEFAULT_SURF_FIELD = 'SUPERFICIE'
     RAD_POP_FIELDNAME = 'rad_pop'
@@ -125,7 +126,7 @@ class RadianceStats(qgsUtils.BaseProcessingAlgorithm):
             QgsProcessingParameterFeatureSink(
                 self.OUTPUT,
                 self.tr('Output layer')))
-        
+
     def processAlgorithm(self, parameters, context, feedback):
         # Parameters
         input_source, input_layer = qgsTreatments.parameterAsSourceLayer(self,
@@ -188,9 +189,9 @@ class RadianceStats(qgsUtils.BaseProcessingAlgorithm):
             sink.addFeature(new_feat, QgsFeatureSink.Flag.FastInsert)
             self.pop_mode, self.surf_mode = pop_mode, surf_mode
             multi_feedback.setCurrentStep(current + nb_feats)
-            
+
         return { self.OUTPUT : self.dest_id }
-            
+
     def postProcessAlgorithm(self,context,feedback):
         # out_layer = QgsProject.instance().mapLayer(self.dest_id)
         out_layer = QgsProcessingUtils.mapLayerFromString(self.dest_id,context)

@@ -33,22 +33,15 @@ __revision__ = '$Format:%H$'
 import os
 import os.path
 import tarfile
-import processing
 import glob
 
 from pathlib import Path
 
-from qgis.PyQt.QtCore import QCoreApplication
-from qgis.core import (QgsProcessing,
-                       QgsFeatureSink,
-                       QgsProcessingException,
-                       QgsProcessingAlgorithm,
-                       QgsProcessingParameterFile,
-                       QgsProcessingMultiStepFeedback,
-                       QgsProcessingParameterFeatureSource,
-                       QgsProcessingParameterFeatureSink)
+from qgis.core import (
+    QgsProcessingParameterFile,
+    QgsProcessingMultiStepFeedback)
 from qgis import processing
-from ...qgis_lib import utils, qgsUtils, qgsTreatments
+from ...qgis_lib import qgsUtils, qgsTreatments
 
 
 class VIIRS_Untar(qgsUtils.BaseProcessingAlgorithm):
@@ -84,14 +77,8 @@ class VIIRS_Untar(qgsUtils.BaseProcessingAlgorithm):
             )
         )
 
-    def clipImage(input,output,context,feedback):
-        parameters = { 'INPUT' : input,
-                       'OUTPUT' : output,
-                       'OVERLAY' : clip_layer }
-        return processing.run()("qgis:clip",parameters,context,feedback)
-        
     def processAlgorithm(self, parameters, context, feedback):
-        
+
         viirs_dir = self.parameterAsFile(parameters,self.VIIRS_DIR,context)
         archive_pat = viirs_dir + "/**/*.tgz"
         files = glob.glob(archive_pat,recursive=True)

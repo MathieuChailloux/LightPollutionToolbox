@@ -30,40 +30,36 @@ __copyright__ = '(C) 2020 by Mathieu Chailloux'
 
 __revision__ = '$Format:%H$'
 
-from qgis.PyQt.QtCore import QCoreApplication, QVariant
-from qgis.core import (QgsProcessing,
-                       QgsProcessingAlgorithm,
-                       QgsProcessingUtils,
-                       QgsProcessingException,
-                       QgsProcessingParameterMultipleLayers,
-                       QgsProcessingParameterCrs,
-                       QgsProcessingParameterFeatureSource,
-                       QgsProcessingParameterFeatureSink,
-                       QgsProcessingParameterVectorDestination,
-                       QgsProcessingParameterVectorDestination,
-                       QgsProcessingMultiStepFeedback,
-                       QgsCoordinateReferenceSystem,
-                       QgsCoordinateTransform,
-                       QgsCoordinateTransformContext,
-                       QgsGeometry,
-                       QgsFields,
-                       QgsFeature,
-                       QgsFeatureSink,
-                       QgsWkbTypes)
+from qgis.core import (
+    QgsProcessingUtils,
+    QgsProcessingException,
+    QgsProcessingParameterMultipleLayers,
+    QgsProcessingParameterCrs,
+    QgsProcessingParameterFeatureSource,
+    QgsProcessingParameterVectorDestination,
+    QgsProcessingMultiStepFeedback,
+    QgsCoordinateReferenceSystem,
+    QgsCoordinateTransform,
+    QgsCoordinateTransformContext,
+    QgsGeometry,
+    QgsFields,
+    QgsFeature,
+    QgsFeatureSink,
+    QgsWkbTypes)
 
-from ...qgis_lib import utils, qgsUtils, qgsTreatments
+from ...qgis_lib import qgsUtils, qgsTreatments
 
 
 class MergeGeomAlg(qgsUtils.BaseProcessingAlgorithm):
-    
+
     OUTPUT = 'OUTPUT'
     LAYER_A = 'LAYER_A'
     LAYER_B = 'LAYER_B'
     LAYERS = 'LAYERS'
     CRS = 'CRS'
-    
+
     DEFAULT_CRS = QgsCoordinateReferenceSystem("epsg:2154")
-    
+
     def initAlg(self):
         self.addParameter(
             QgsProcessingParameterMultipleLayers(
@@ -78,14 +74,14 @@ class MergeGeomAlg(qgsUtils.BaseProcessingAlgorithm):
             QgsProcessingParameterVectorDestination(
                 self.OUTPUT,
                 self.tr('Output layer')))
-        
+    
     def group(self):
         return self.tr('Utils DSFLI')
-        
+    
     def groupId(self):
         return 'utilsDSFLI'
 
-    
+
 
 class MergeGeometryAlgorithm(MergeGeomAlg):
 
@@ -93,24 +89,24 @@ class MergeGeometryAlgorithm(MergeGeomAlg):
 
     def displayName(self):
         return self.tr('Merge geometries')
-    
+
     def initAlgorithm(self, config=None):
         self.initAlg()
 
     def processAlgorithm(self, parameters, context, feedback):
         layers = self.parameterAsLayerList(parameters,self.LAYERS,context)
         dest_crs = self.parameterAsCrs(parameters,self.CRS,context)
-        
+    
         out_fields = QgsFields()
         (sink, dest_id) = self.parameterAsSink(parameters, self.OUTPUT,
                 context, out_fields, QgsWkbTypes.Type.MultiPolygon, dest_crs)
-                
+            
         nb_feats = 0
         for layer in layers:
             nb_feats += layer.featureCount()
         total = 100.0 / nb_feats if nb_feats else 0
         curr = 0
-                
+            
         for layer in layers:
             layer_crs = layer.sourceCrs()
             if layer_crs == dest_crs:
@@ -130,7 +126,7 @@ class MergeGeometryAlgorithm(MergeGeomAlg):
                 sink.addFeature(new_feat, QgsFeatureSink.Flag.FastInsert)
                 curr += 1
                 feedback.setProgress(int(curr * total))
-                
+            
         return {self.OUTPUT: dest_id}
   
 
@@ -140,38 +136,38 @@ class MergeGeometryDissolveAlgorithm(MergeGeomAlg):
 
     def displayName(self):
         return self.tr('Merge geometries (dissolve)')
-    
+
     def initAlgorithm(self, config=None):
         self.initAlg()
 
     def processAlgorithm(self, parameters, context, feedback):
         layers = self.parameterAsLayerList(parameters,self.LAYERS,context)
         parameters[self.LAYERS] = layers
-        
+    
         mfeed = QgsProcessingMultiStepFeedback(3,feedback)
         out_merged = QgsProcessingUtils.generateTempFilename('out_merged.gpkg')
         init_out = self.parameterAsOutputLayer(parameters,self.OUTPUT,context)
         parameters[self.OUTPUT] = out_merged
-        
+    
         qgsTreatments.applyProcessingAlg("LPT",MergeGeometryAlgorithm.ALG_NAME,
             parameters,context=context,feedback=mfeed)
         mfeed.setCurrentStep(1)
-            
+        
         out_fixed = QgsProcessingUtils.generateTempFilename('out_fixed.gpkg')
         qgsTreatments.fixGeometries(out_merged,out_fixed,context=context,feedback=mfeed)
         mfeed.setCurrentStep(2)
         qgsTreatments.dissolveLayer(out_fixed,init_out,context=context,feedback=mfeed)
         mfeed.setCurrentStep(3)
         return {self.OUTPUT: init_out}
-        
-        
+    
+    
 class MergeGeometryNoOverlapAlgorithm(MergeGeomAlg):
-        
+    
     ALG_NAME = 'mergeGeomNoOverlap'
 
     def displayName(self):
         return self.tr('Merge geometries (no overlap)')
-    
+
     def initAlgorithm(self, config=None):
         self.addParameter(
             QgsProcessingParameterFeatureSource(
@@ -200,28 +196,28 @@ class MergeGeometryNoOverlapAlgorithm(MergeGeomAlg):
             raise QgsProcessingException("No Layer B")
         output = self.parameterAsOutputLayer(parameters,self.OUTPUT,context)
         # dest_crs = self.parameterAsCrs(parameters,self.CRS,context)
-        
+    
         out_fields = QgsFields()
         out_crs = layer_a.sourceCrs()
         (sink, dest_id) = self.parameterAsSink(parameters, self.OUTPUT,
                 context, out_fields, QgsWkbTypes.Type.MultiPolygon, out_crs)
-                
+            
         feedback = QgsProcessingMultiStepFeedback(2,feedback)
-               
+           
         diff = QgsProcessingUtils.generateTempFilename('diff.gpkg')
         qgsTreatments.applyDifference(layer_a,layer_b,diff,context=context,feedback=feedback)
         diff_layer = qgsUtils.loadVectorLayer(diff)
-        
+    
         feedback.setCurrentStep(1)
-        
+    
         layers = [ layer_a, diff_layer ]
         params = { MergeGeometryAlgorithm.LAYERS : layers,
             MergeGeometryAlgorithm.CRS : out_crs,
             MergeGeometryAlgorithm.OUTPUT : output }
         qgsTreatments.applyProcessingAlg("LPT",MergeGeometryAlgorithm.ALG_NAME,
             parameters,context=context,feedback=feedback)
-                
+            
         feedback.setCurrentStep(2)
-        
+    
         return {self.OUTPUT: output}
-        
+    

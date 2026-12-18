@@ -8,27 +8,22 @@ With QGIS : 32215
 from qgis.PyQt.QtCore import QCoreApplication
 from qgis.core import QgsProcessing
 from qgis.core import NULL
-from qgis.core import QgsUnitTypes
 from qgis.core import QgsProcessingAlgorithm
 from qgis.core import QgsProcessingMultiStepFeedback
 from qgis.core import QgsProcessingParameterRasterLayer
-from qgis.core import QgsProcessingParameterFile
 from qgis.core import QgsProcessingParameterEnum
 from qgis.core import QgsProcessingParameterNumber
-from qgis.core import QgsProcessingParameterVectorLayer
-from qgis.core import QgsProcessingParameterFeatureSink
 from qgis.core import QgsProcessingParameterDefinition
 from qgis.core import QgsProcessingParameterVectorDestination
-from qgis.core import QgsProcessingParameterRasterDestination
+from qgis.core import QgsProcessingException
 from qgis.core import QgsProcessingParameterFeatureSource
 from qgis.core import QgsProcessingUtils
-from qgis import processing
-from ..qgis_lib import utils, qgsUtils, qgsTreatments, styles
+from ..qgis_lib import qgsUtils, qgsTreatments, styles
 
 
 
 class StatisticsBlueEmissionGrid(QgsProcessingAlgorithm):
-    
+
     ALG_NAME = 'StatisticsBlueEmissionGrid'
 
     RASTER_INPUT = 'ImageSat'
@@ -42,15 +37,15 @@ class StatisticsBlueEmissionGrid(QgsProcessingAlgorithm):
     GRID_LAYER_INPUT = 'GridLayerInput'
     OUTPUT_STAT_CALC = 'OutputStatCalculBlue'
     # OUTPUT_STAT_RES = 'OutputStatResult'
-    
+
     MAJORITY_FIELD = "_majority"
 
     SLICED_RASTER = 'SlicedRaster'
-    
+
     IND_FIELD_POL = 'indice_pol'
     CLASS_BOUNDS_IND_POL = [0,1,2,3,4,5]
 
-    
+
     def initAlgorithm(self, config=None):
         self.addParameter(QgsProcessingParameterFeatureSource(self.EXTENT_ZONE, self.tr('Extent zone'), [QgsProcessing.SourceType.TypeVectorPolygon], defaultValue=None, optional=True))
         self.addParameter(QgsProcessingParameterRasterLayer(self.RASTER_INPUT,self.tr('Satellite Image RGB'),defaultValue=None))
@@ -60,7 +55,7 @@ class StatisticsBlueEmissionGrid(QgsProcessingAlgorithm):
         self.addParameter(QgsProcessingParameterEnum(self.TYPE_GRID, self.tr('Type of grid if no grid layer'), options=['Rectangle','Diamond','Hexagon'], allowMultiple=False, defaultValue=2))
         self.addParameter(QgsProcessingParameterVectorDestination(self.OUTPUT_STAT_CALC, self.tr('statistics blue emission'), type=QgsProcessing.SourceType.TypeVectorAnyGeometry))
         # self.addParameter(QgsProcessingParameterVectorDestination(self.OUTPUT_STAT_RES, self.tr('statistics blue emission 50m'), type=QgsProcessing.TypeVectorAnyGeometry))
-                
+
         param = QgsProcessingParameterNumber(self.RED_BAND_INPUT, self.tr('Index of the red band'), type=QgsProcessingParameterNumber.Type.Integer, minValue=1, maxValue=4, defaultValue=1)
         param.setFlags(param.flags() | QgsProcessingParameterDefinition.Flag.FlagAdvanced)
         self.addParameter(param)
@@ -70,13 +65,13 @@ class StatisticsBlueEmissionGrid(QgsProcessingAlgorithm):
         param = QgsProcessingParameterNumber(self.BLUE_BAND_INPUT, self.tr('Index of the blue band'), type=QgsProcessingParameterNumber.Type.Integer, minValue=1, maxValue=4, defaultValue=3)
         param.setFlags(param.flags() | QgsProcessingParameterDefinition.Flag.FlagAdvanced)
         self.addParameter(param)
-    
+
     def parseParams(self, parameters, context, feedback):
         self.inputExtent = qgsTreatments.parameterAsSourceLayer(self, parameters,self.EXTENT_ZONE,context,feedback=feedback)[1] 
         self.inputRaster = self.parameterAsRasterLayer(parameters, self.RASTER_INPUT, context)
         self.inputGrid = qgsTreatments.parameterAsSourceLayer(self, parameters,self.GRID_LAYER_INPUT,context,feedback=feedback)[1] 
-        self.outputStatCalc = self.parameterAsOutputLayer(parameters,self.OUTPUT_STAT_CALC,context)       
-    
+        self.outputStatCalc = self.parameterAsOutputLayer(parameters,self.OUTPUT_STAT_CALC,context)   
+
     def processAlgorithm(self, parameters, context, model_feedback):
         # Nouveau dict a chaque execution : un attribut de classe garderait les sorties des executions precedentes
         self.results = {}
@@ -86,16 +81,16 @@ class StatisticsBlueEmissionGrid(QgsProcessingAlgorithm):
         feedback = QgsProcessingMultiStepFeedback(8, model_feedback)
 
         outputs = {}
-        
+
         self.parseParams(parameters, context, feedback)
-        
+
         # Test projection des input sont bien en unité métrique
         if self.inputExtent is not None or self.inputExtent != NULL:
             qgsUtils.checkProjectionUnit(self.inputExtent)
         qgsUtils.checkProjectionUnit(self.inputRaster)
         if self.inputGrid is not None or self.inputGrid != NULL:
             qgsUtils.checkProjectionUnit(self.inputGrid)
-        
+
         # Si emprise non présente
         if self.inputExtent is None or self.inputExtent == NULL:
             # Si grille non présente prendre l'emprise de la couche raster
@@ -114,7 +109,7 @@ class StatisticsBlueEmissionGrid(QgsProcessingAlgorithm):
             # Découper un raster selon l'emprise
             outputs[self.SLICED_RASTER] = qgsTreatments.applyClipRasterByExtent(self.inputRaster, self.inputExtent, QgsProcessing.TEMPORARY_OUTPUT, context=context,feedback=feedback)
             outputs[self.EXTENT_ZONE] = self.inputExtent
-            
+
         step+=1
         feedback.setCurrentStep(step)
         if feedback.isCanceled():
@@ -134,12 +129,12 @@ class StatisticsBlueEmissionGrid(QgsProcessingAlgorithm):
                 # 'OUTPUT': QgsProcessing.TEMPORARY_OUTPUT
             # }
             # outputs['GridTempRes'] = processing.run('native:creategrid', alg_params, context=context, feedback=feedback, is_child_algorithm=True)
-            
+
             # step+=1
             # feedback.setCurrentStep(step)
             # if feedback.isCanceled():
                 # return {}
-                
+
             # # Extraire les grilles resultat par localisation de l'emprise
             # alg_params = {
                 # 'INPUT': outputs['GridTempRes']['OUTPUT'],
@@ -148,7 +143,7 @@ class StatisticsBlueEmissionGrid(QgsProcessingAlgorithm):
                 # 'OUTPUT': QgsProcessing.TEMPORARY_OUTPUT
             # }
             # outputs['GridTempResExtract'] = processing.run('native:extractbylocation', alg_params, context=context, feedback=feedback, is_child_algorithm=True)
-            
+
             # step+=1
             # feedback.setCurrentStep(step)
             # if feedback.isCanceled():
@@ -159,27 +154,27 @@ class StatisticsBlueEmissionGrid(QgsProcessingAlgorithm):
                 # 'INPUT': outputs['GridTempResExtract']['OUTPUT']
             # }
             # outputs['GridTempResIndex'] = processing.run('native:createspatialindex', alg_params, context=context, feedback=feedback, is_child_algorithm=True)
-            
+
             # step+=1
             # feedback.setCurrentStep(step)
             # if feedback.isCanceled():
                 # return {}
-        
+
         if self.inputGrid is None or self.inputGrid == NULL:
             # Créer une grille de calcul
             temp_path_grid = QgsProcessingUtils.generateTempFilename('temp_grid.gpkg')
             qgsTreatments.createGridLayer(outputs[self.EXTENT_ZONE], outputs[self.EXTENT_ZONE].crs(), parameters[self.DIM_GRID_CALC], temp_path_grid, gtype=parameters[self.TYPE_GRID]+2, context=context,feedback=feedback)
             outputs['GridTempCalc'] = qgsUtils.loadVectorLayer(temp_path_grid)
-            
+
         else:
         # Sinon on prend la grille donnée en paramètre
             outputs['GridTempCalc'] = self.inputGrid
-        
+
         step+=1
         feedback.setCurrentStep(step)
         if feedback.isCanceled():
             return {}
-        
+
         # grille de calcul indexée
         qgsTreatments.createSpatialIndex(outputs['GridTempCalc'], context=context,feedback=feedback)
 
@@ -187,12 +182,12 @@ class StatisticsBlueEmissionGrid(QgsProcessingAlgorithm):
         feedback.setCurrentStep(step)
         if feedback.isCanceled():
             return {}
-        
+
         # Extraire les grilles de calcul par localisation de l'emprise
         temp_path_grid_loc = QgsProcessingUtils.generateTempFilename('temp_grid_loc.gpkg')
         qgsTreatments.extractByLoc(outputs['GridTempCalc'], outputs[self.EXTENT_ZONE],temp_path_grid_loc, context=context,feedback=feedback)
         outputs['GridTempCalcExtract'] = qgsUtils.loadVectorLayer(temp_path_grid_loc)
-        
+
         step+=1
         feedback.setCurrentStep(step)
         if feedback.isCanceled():
@@ -205,29 +200,29 @@ class StatisticsBlueEmissionGrid(QgsProcessingAlgorithm):
         # feedback.setCurrentStep(step)
         # if feedback.isCanceled():
             # return {}
-        
+
         # majorityBand2 = qgsTreatments.getMajorityValue(outputs[self.EXTENT_ZONE], outputs[self.SLICED_RASTER], parameters[self.GREEN_BAND_INPUT],self.MAJORITY_FIELD, context, feedback)
          # step+=1
         # feedback.setCurrentStep(step)
         # if feedback.isCanceled():
             # return {}
-        
+
         # majorityBand3 = qgsTreatments.getMajorityValue(outputs[self.EXTENT_ZONE], outputs[self.SLICED_RASTER], parameters[self.BLUE_BAND_INPUT],self.MAJORITY_FIELD, context, feedback)
         # step+=1
         # feedback.setCurrentStep(step)
         # if feedback.isCanceled():
             # return {}
-        
+
         # # Calculatrice Raster masque pour enlever les zones non éclairées
         # # Si les pixels < majortité+1 alors 0, sinon 1 
         # # Ici la condition indique l'inverse : pour mettre les pixels à 1, il faut qu'au moins 1 des bandes soit > majorité
         # # Pour enlver le bruit qui correspond à des couleurs uniques ou seule une bande a une valeur forte, on vérifie qu'au moins 2 bandes aient une valeur > majortité
         # # 'FORMULA': '1*logical_or(logical_or(logical_and((A>'+str(majorityBand1)+'), (B>'+str(majorityBand2)+')),logical_and((A>'+str(majorityBand1)+'), (C>'+str(majorityBand3)+'))),logical_and((B>'+str(majorityBand2)+'), (C>'+str(majorityBand3)+')))',
         # #(A > maj1 AND B > maj2) OR (A > maj1 AND C > maj3) OR (B > maj2 AND C > maj3)
-        
+
         # formula = '1*logical_or(logical_or((A>'+str(majorityBand1)+'), (B>'+str(majorityBand2)+')), (C >'+str(majorityBand3)+'))'
         # outputs['CalculRasterMask'] =  qgsTreatments.applyRasterCalcABC(outputs[self.SLICED_RASTER], outputs[self.SLICED_RASTER], outputs[self.SLICED_RASTER], parameters[self.RED_BAND_INPUT],parameters[self.GREEN_BAND_INPUT], parameters[self.BLUE_BAND_INPUT],QgsProcessing.TEMPORARY_OUTPUT, formula,out_type=Qgis.UInt16, context=context,feedback=feedback)
-       
+   
         # step+=1
         # feedback.setCurrentStep(step)
         # if feedback.isCanceled():
@@ -236,7 +231,7 @@ class StatisticsBlueEmissionGrid(QgsProcessingAlgorithm):
         # # Calculatrice Raster B1 avec masque
         # formula = 'A*B'
         # outputs['CalculRasterB1'] =  qgsTreatments.applyRasterCalcABC(outputs[self.SLICED_RASTER], outputs['CalculRasterMask'], None, parameters[self.RED_BAND_INPUT],1, None, QgsProcessing.TEMPORARY_OUTPUT, formula,out_type=Qgis.UInt16, context=context,feedback=feedback)
-       
+   
         # step+=1
         # feedback.setCurrentStep(step)
         # if feedback.isCanceled():
@@ -245,41 +240,41 @@ class StatisticsBlueEmissionGrid(QgsProcessingAlgorithm):
         # # Calculatrice Raster B3 avec masque
         # formula = 'A*B'
         # outputs['CalculRasterB3'] =  qgsTreatments.applyRasterCalcABC(outputs[self.SLICED_RASTER], outputs['CalculRasterMask'], None, parameters[self.BLUE_BAND_INPUT],1, None, QgsProcessing.TEMPORARY_OUTPUT, formula,out_type=Qgis.UInt16, context=context,feedback=feedback)
-        
-        # step+=1       
+
+        # step+=1   
         # feedback.setCurrentStep(step)
         # if feedback.isCanceled():
             # return {}
         ##############################################################################################################################################################################################################################
-        
+
         # Statistiques de zone bande rouge
         stats = [0,1,2,3,4] # Count Somme,Moyenne, Médiane, Ecart-type
         zonal_stats_r = QgsProcessingUtils.generateTempFilename('zonal_stats_r.gpkg')
         qgsTreatments.rasterZonalStats(outputs['GridTempCalcExtract'], outputs[self.SLICED_RASTER],zonal_stats_r, prefix='R_', band=parameters[self.RED_BAND_INPUT],stats=stats, context=context,feedback=feedback)
         outputs['StatisticsRedBand'] = qgsUtils.loadVectorLayer(zonal_stats_r)
-        
+
         step+=1
         feedback.setCurrentStep(step)
         if feedback.isCanceled():
             return {}
-            
-        # Statistiques de zone bande bleu     
+
+        # Statistiques de zone bande bleu 
         zonal_stats_b = QgsProcessingUtils.generateTempFilename('zonal_stats_b.gpkg')
         qgsTreatments.rasterZonalStats(outputs['StatisticsRedBand'], outputs[self.SLICED_RASTER],zonal_stats_b, prefix='B_', band=parameters[self.BLUE_BAND_INPUT],stats=stats, context=context,feedback=feedback)
         outputs['StatisticsBlueBand'] = qgsUtils.loadVectorLayer(zonal_stats_b)
-        
+
         step+=1
         feedback.setCurrentStep(step)
         if feedback.isCanceled():
             return {}
-        
+
         # Calcul champ R/B_mean
         # NULL si R_mean ou B_mean = 0
         formula = 'CASE\r\n\tWHEN "R_mean" = 0 or "B_mean" = 0 THEN NULL\r\n\tELSE "R_mean"/"B_mean"\r\nEND' # TEST INDICE NORMALISE B-R/B+R : ("B_mean"-"R_mean")/("B_mean"+"R_mean")
         temp_path_RB = QgsProcessingUtils.generateTempFilename('temp_path_RB.gpkg')
         qgsTreatments.applyFieldCalculator(outputs['StatisticsBlueBand'],'R/B_mean', temp_path_RB, formula, 10, 4, 0, context=context,feedback=feedback)
         outputs['CalculFieldRb_mean'] = qgsUtils.loadVectorLayer(temp_path_RB)
-        
+
         step+=1
         feedback.setCurrentStep(step)
         if feedback.isCanceled():
@@ -298,7 +293,7 @@ class StatisticsBlueEmissionGrid(QgsProcessingAlgorithm):
             # 'OUTPUT': QgsProcessing.TEMPORARY_OUTPUT
         # }
         # outputs['CalculFieldRb_q3'] = processing.run('native:fieldcalculator', alg_params, context=context, feedback=feedback, is_child_algorithm=True)
-        
+
         # step+=1
         # feedback.setCurrentStep(step)
         # if feedback.isCanceled():
@@ -311,22 +306,22 @@ class StatisticsBlueEmissionGrid(QgsProcessingAlgorithm):
         formula = 'with_variable(\r\n\'percentile\',\r\narray_find(array_agg("R/B_mean",order_by:="R/B_mean"),"R/B_mean") / array_length(array_agg("R/B_mean")),\r\n    CASE\r\n    WHEN @percentile < 0.2 THEN 5\r\n    WHEN @percentile < 0.4 THEN 4\r\n    WHEN @percentile < 0.6 THEN 3\r\n    WHEN @percentile < 0.8 THEN 2\r\n    WHEN @percentile <= 1 THEN 1\r\n    ELSE 0\r\n    END\r\n)'
         temp_path_RBmeanNotNull = QgsProcessingUtils.generateTempFilename('temp_path_RBmeanNotNull.gpkg')
         qgsTreatments.applyFieldCalculator(outputs['CalculFieldRb_mean'],self.IND_FIELD_POL, temp_path_RBmeanNotNull, formula, 6, 0, 1, context=context,feedback=feedback)
-        
+
         # Filtre R/B_mean NULL
         outputs['CalculFieldRb_mean'].setSubsetString('"R/B_mean" is NULL')
         formula = '0'
         temp_path_RBmeanNull = QgsProcessingUtils.generateTempFilename('temp_path_RBmeanNull.gpkg')
         qgsTreatments.applyFieldCalculator(outputs['CalculFieldRb_mean'],self.IND_FIELD_POL, temp_path_RBmeanNull, formula, 6, 0, 1, context=context,feedback=feedback)
-        
+
         # Fusion R/B_mean NULL et non NULL
         layersToMerge = [temp_path_RBmeanNotNull,temp_path_RBmeanNull]
         self.results[self.OUTPUT_STAT_CALC] = qgsTreatments.mergeVectorLayers(layersToMerge,outputs['CalculFieldRb_mean'],self.outputStatCalc, context=context, feedback=feedback)
-        
+
         step+=1
         feedback.setCurrentStep(step)
         if feedback.isCanceled():
             return {}
-        
+
         # if parameters[self.DIM_GRID_CALC] != parameters[self.DIM_GRID_RES]: # uniquement si les 2 grilles sont de taille différente
             # # Joindre les attributs par localisation (résumé)
             # # Intersection entre les grilles de calcul et de résultat
@@ -340,12 +335,12 @@ class StatisticsBlueEmissionGrid(QgsProcessingAlgorithm):
                 # 'OUTPUT': QgsProcessing.TEMPORARY_OUTPUT
             # }
             # outputs['JoinFieldsLocalisationCalculResult'] = processing.run('qgis:joinbylocationsummary', alg_params, context=context, feedback=feedback, is_child_algorithm=True)
-            
+
             # step+=1
             # feedback.setCurrentStep(step)
             # if feedback.isCanceled():
                 # return {}
-        
+
             # # Calculatrice de champ indice bleu pour la couche de résultat
             # # quantiles inversés
             # alg_params = {
@@ -359,7 +354,7 @@ class StatisticsBlueEmissionGrid(QgsProcessingAlgorithm):
             # }
             # outputs['CalculFieldIndicatorRes'] = processing.run('native:fieldcalculator', alg_params, context=context, feedback=feedback, is_child_algorithm=True)
             # self.results[self.OUTPUT_STAT_RES] = outputs['CalculFieldIndicatorRes']['OUTPUT']
-            
+
             # step+=1
             # feedback.setCurrentStep(step)
             # if feedback.isCanceled():
@@ -368,7 +363,7 @@ class StatisticsBlueEmissionGrid(QgsProcessingAlgorithm):
         print(step)
 
         return self.results
-        
+
 
     def name(self):
         return 'StatisticsBlueEmissionGrid'

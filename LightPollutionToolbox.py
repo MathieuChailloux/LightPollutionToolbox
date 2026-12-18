@@ -57,7 +57,7 @@ if cmd_folder not in sys.path:
 
 class LightPollutionToolboxPlugin(object):
 
-        
+
     def __init__(self, iface):
         """Constructor.
 
@@ -71,11 +71,11 @@ class LightPollutionToolboxPlugin(object):
         self.iface = iface    
         # initialize plugin directory
         self.plugin_dir = os.path.dirname(__file__)
-        
+
         self.initProcessing()
-        
+
         self.dlg = InterfaceDialog()
-        
+
         # Declare instance attributes
         self.actions = []
         self.menu = self.tr(u'&LightPollutionToolbox')
@@ -83,13 +83,13 @@ class LightPollutionToolboxPlugin(object):
         # Check if plugin was started the first time in current QGIS session
         # Must be set in initGui() to survive plugin reloads
         self.first_start = None
-        
+
 
     def initProcessing(self):
         """Init Processing provider for QGIS >= 3.8."""
         self.provider = LightPollutionToolboxProvider()
         QgsApplication.processingRegistry().addProvider(self.provider)
-        
+
     def tr(self, message):
         """Get the translation for a string using Qt translation API.
 
@@ -103,7 +103,7 @@ class LightPollutionToolboxPlugin(object):
         """
         # noinspection PyTypeChecker,PyArgumentList,PyCallByClass
         return QCoreApplication.translate('LightPollutionToolbox', message)
-    
+
     def add_action(
         self,
         icon_path,
@@ -177,7 +177,7 @@ class LightPollutionToolboxPlugin(object):
         self.actions.append(action)
 
         return action
-        
+
     def initGui(self):
         # icon_path = ':/plugins/LightPollutionToolbox/lamp.png'
         icon_path = os.path.join(os.path.join(cmd_folder, 'lamp.png'))
@@ -186,17 +186,17 @@ class LightPollutionToolboxPlugin(object):
             text=self.tr(u'Light Pollution Toolbox'),
             callback=self.run,
             parent=self.iface.mainWindow())
-        
+
         # will be set False in run()
         self.first_start = True
-        
+
         # if QgsApplication.locale() in ['fr','FR']:
             # self.switchLang('fr')
         # else:
             # self.switchLang('en') 
-        
+
         self.dlg.initConnectors()
-        
+
      # Switch language.
     def switchLang(self,lang):
         #assert(False)
@@ -213,7 +213,7 @@ class LightPollutionToolboxPlugin(object):
             else:
                 return
         else:
-            raise QgsProcessingException("No translation file : " + str(en_path))
+            raise QgsProcessingException("No translation file : " + str(lang_path))
         utils.curr_language = lang
 
 
@@ -231,13 +231,12 @@ class LightPollutionToolboxPlugin(object):
         # Only create GUI ONCE in callback, so that it will only load when the plugin is started
         if self.first_start == True:
             self.first_start = False
-            
+
         self.dlg.initInterface()   
         try:
             # show the dialog
             self.dlg.show()
             # Run the dialog event loop
-            # self.dlg.exec()
             self.dlg.exec()
         except (utils.UserError,
                 utils.InternalError,

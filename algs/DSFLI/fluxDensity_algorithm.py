@@ -30,6 +30,7 @@ __copyright__ = '(C) 2020 by Mathieu Chailloux'
 
 __revision__ = '$Format:%H$'
 
+from qgis.PyQt.QtCore import QMetaType
 from qgis.core import (
     QgsProcessing,
     QgsFeatureSink,
@@ -56,7 +57,7 @@ from ...qgis_lib import qgsUtils, qgsTreatments, styles
 from .mkRoadsExtent import FluxDenGrpAlg, RoadsExtent as RE
 from .mkReporting_algs import RoadsReporting as RR
 
-  
+
 class FluxDensityAlgorithm(FluxDenGrpAlg):
 
     ALG_NAME = 'dsfl'
@@ -74,11 +75,11 @@ class FluxDensityAlgorithm(FluxDenGrpAlg):
     MIN_AREA = 'MIN_AREA'
     MIN_NB_LAMPS= 'MIN_NB_LAMPS'
     OUTPUT_SURFACE = 'OUTPUT_SURFACE'
-    
+
     SURFACE_AREA = 'SURFACE'
     NB_LAMPS = 'NB_LAMPS'
     FLUX_SUM = 'FLUX_SUM'
-        
+
     def shortHelpString(self):
         helpStr = "Estimation of light flux density.\n"
         helpStr += " Flux value is selected from lighting layer according to light flux field.\n"
@@ -86,10 +87,10 @@ class FluxDensityAlgorithm(FluxDenGrpAlg):
         helpStr += " through a polygon layer.\n"
         helpStr += " For each entity of reporting layer, flux light points inside entity are selected."
         return self.tr(helpStr)
-        
+
     def displayName(self):
         return self.tr('Light Flux Surfacic Density')
-    
+
     def initLightingParams(self):
         self.addParameter(
             QgsProcessingParameterFeatureSource(
@@ -103,7 +104,7 @@ class FluxDensityAlgorithm(FluxDenGrpAlg):
                 defaultValue='flux',
                 type=QgsProcessingParameterField.DataType.Numeric,
                 parentLayerParameterName=self.LIGHTING))
-    
+
     def initReportingAdvancedParams(self):
         self.paramClip = QgsProcessingParameterNumber(
                 self.CLIP_DISTANCE,
@@ -137,12 +138,12 @@ class FluxDensityAlgorithm(FluxDenGrpAlg):
                 optional=True)
         self.advancedParams = [ self.paramClip, self.paramKeepFields, self.paramDissolve,
             self.paramSkip, self.paramMinArea, self.paramMinLamps ]
-                
+
     def initAdvancedParams(self,advancedParams):
         for param in advancedParams:
             param.setFlags(param.flags() | QgsProcessingParameterDefinition.Flag.FlagAdvanced)
             self.addParameter(param)
-            
+
     def initOutput(self,out_sink=False,out_surf=False):
         if out_surf:
             self.addParameter(
@@ -182,7 +183,7 @@ class FluxDensityAlgorithm(FluxDenGrpAlg):
                 optional=True))
         # Advanced params
         self.initReportingAdvancedParams()
-        advancedParams = [ self.paramClip, self.paramKeepFields, self.paramDissolve,
+        self.advancedParams = [ self.paramClip, self.paramKeepFields, self.paramDissolve,
             self.paramSkip, self.paramMinArea, self.paramMinLamps ]
         self.initAdvancedParams(self.advancedParams)
         self.initOutput(out_sink=True)
@@ -212,7 +213,7 @@ class FluxDensityAlgorithm(FluxDenGrpAlg):
         skip_flag = self.parameterAsBool(parameters,self.SKIP_EMPTY,context)
         min_area = self.parameterAsDouble(parameters,self.MIN_AREA,context)
         min_lamps = self.parameterAsInt(parameters,self.MIN_NB_LAMPS,context)
-        
+
         # Reprojection if needed
         light_crs = lighting_source.sourceCrs().authid()
         reporting_crs = reporting.sourceCrs()
@@ -240,7 +241,7 @@ class FluxDensityAlgorithm(FluxDenGrpAlg):
                     context=context,feedback=feedback)
                 surface_layer = qgsUtils.loadVectorLayer(surface_fixed)
                 qgsTreatments.createSpatialIndex(surface_layer,context=context,feedback=feedback)
-                
+
         # Output fields initialization
         nb_lamps_field = QgsField(self.NB_LAMPS, QMetaType.Type.Int)
         flux_sum_field = QgsField(self.FLUX_SUM, QMetaType.Type.Double)
@@ -261,7 +262,7 @@ class FluxDensityAlgorithm(FluxDenGrpAlg):
         # Progess bar step
         nb_feats = reporting.featureCount()
         total = 100.0 / nb_feats if nb_feats else 0
-        
+
         # Clip according to distance to lighting
         if clip_val:
             buffered_path = QgsProcessingUtils.generateTempFilename('light_buf.gpkg')
@@ -272,7 +273,7 @@ class FluxDensityAlgorithm(FluxDenGrpAlg):
             clipped = qgsTreatments.applyVectorClip(reporting_layer,buffered_path,
                 clipped_path,context=context,feedback=feedback)
             reporting_layer = clipped_path
-        
+
         # Get reporting units count per light
         if flux_div_flag:
             if 'ID' in init_reporting_fields:
@@ -309,7 +310,7 @@ class FluxDensityAlgorithm(FluxDenGrpAlg):
         joined_layer = qgsUtils.loadVectorLayer(joined_path)
         nb_lamps_fieldname = fieldname + "_count"
         flux_field_sum = fieldname + "_sum"
-        
+
         # Set context and feedback
         if not context:
             context = QgsProcessingContext()
@@ -317,7 +318,7 @@ class FluxDensityAlgorithm(FluxDenGrpAlg):
         # (masque par applyProcessingAlg qui ignore le contexte recu)
         context = context.setInvalidGeometryCheck(QgsFeatureRequest.InvalidGeometryCheck.GeometryNoCheck)
         multi_feedback = QgsProcessingMultiStepFeedback(nb_feats,feedback)
-        
+
         # TODO : 2 a 3 algorithmes Processing et autant de GeoPackages temporaires par maille :
         # lent avec une grille de plusieurs milliers de mailles, a remplacer par un traitement global
         # (ex. intersection surface x mailles puis agregation)
@@ -337,7 +338,7 @@ class FluxDensityAlgorithm(FluxDenGrpAlg):
                 continue
             if nb_lamps < min_lamps:
                 continue
-            
+
             try:
                 if surface:
                     # Clip surface layer to reporting feature boundaries to retrieve intersecting area
@@ -364,7 +365,7 @@ class FluxDensityAlgorithm(FluxDenGrpAlg):
                         feat_surface_path = clipped_path
                     feat_surface_layer = qgsUtils.loadVectorLayer(feat_surface_path)
                     joined_layer.removeSelection()
-                    
+
                     surface_area = 0
                     for surface_feat in feat_surface_layer.getFeatures():
                         surface_geom = surface_feat.geometry()
@@ -373,7 +374,7 @@ class FluxDensityAlgorithm(FluxDenGrpAlg):
                     mmf.setCurrentStep(nb_steps)
                 else:
                     surface_area = f_area
-                    
+
                 # Output result feature
                 new_feat = QgsFeature(out_fields)
                 new_feat.setGeometry(feat.geometry())
@@ -387,11 +388,11 @@ class FluxDensityAlgorithm(FluxDenGrpAlg):
             except Exception as e:
                 feedback.reportError('Unexpected error : ' + str(e))
                 raise e
-                
+
             multi_feedback.setCurrentStep(current + 1)
-        
+
         return {self.OUTPUT: self.dest_id }
-            
+
     def postProcessAlgorithm(self,context,feedback):
         # out_layer = QgsProject.instance().mapLayer(self.dest_id)
         out_layer = QgsProcessingUtils.mapLayerFromString(self.dest_id,context)
@@ -399,19 +400,19 @@ class FluxDensityAlgorithm(FluxDenGrpAlg):
             raise QgsProcessingException("No layer found for " + str(self.dest_id))
         styles.setCustomClassesDSFL(out_layer,self.FLUX_DEN)
         return {self.OUTPUT: self.dest_id }
-        
-        
+
+
 
 class DSFLSymbology(FluxDenGrpAlg):
 
     ALG_NAME = 'dsflSymbology'
 
     DSFL_FIELD = 'DSFL_FIELD'
-        
+
     def shortHelpString(self):
         helpStr = "Apply symbology to DSFL layer"
         return self.tr(helpStr)
-        
+
     def displayName(self):
         return self.tr('Apply symbology to DSFL layer')
 
@@ -426,22 +427,22 @@ class DSFLSymbology(FluxDenGrpAlg):
                 self.tr('DSFL field'),
                 defaultValue=self.FLUX_DEN,
                 parentLayerParameterName=self.INPUT))
-    
-    
+
+
     def processAlgorithm(self, parameters, context, feedback):
         self.in_layer = self.parameterAsVectorLayer(parameters,self.INPUT,context)
         self.dsfl_field = self.parameterAsString(parameters,self.DSFL_FIELD,context)
         if not self.in_layer:
             raise QgsProcessingException("No input layer")
         return { self.OUTPUT : None }
-        
-    
+
+
     def postProcessAlgorithm(self,context,feedback):
         if not self.in_layer:
             raise QgsProcessingException("No DSFL layer")
         styles.setCustomClassesDSFL(self.in_layer,self.dsfl_field)
         return { self.OUTPUT : None }
-        
+
 
 
 FDA = FluxDensityAlgorithm
@@ -452,14 +453,14 @@ class DSFLSurface(FluxDensityAlgorithm):
 
     REPORTING_MODE = 'REPORTING_MODE'
     SURFACE_LAYER = 'SURFACE_LAYER'
-        
+
     def shortHelpString(self):
         helpStr = "Computes light flux surfacic density from already computed surface layer"
         return self.tr(helpStr)
-        
+
     def displayName(self):
         return self.tr('Light Flux Surfacic Density (from surface)')
-    
+
     def initReportingParams(self):
         self.reporting_modes = [
             self.tr('Per road section'),
@@ -499,10 +500,10 @@ class DSFLSurface(FluxDensityAlgorithm):
         # Advanced parameters
         self.initReportingAdvancedParams() 
         self.initAdvancedParams(self.advancedParams)
-        
+
         # Outputs
         self.initOutput(out_sink=False)
-    
+
     def processAlgorithm(self, parameters, context, feedback):
         # Params
         reporting_mode = self.parameterAsEnum(parameters,self.REPORTING_MODE,context)
@@ -567,8 +568,8 @@ class DSFLSurface(FluxDensityAlgorithm):
             self.out_id = qgsTreatments.joinByAttribute(roads_layer,id_field,output_surf,id_field,
                 copy_fields=copy_fields,out_layer=self.output,context=context,feedback=mf)
         return { self.OUTPUT : self.output }
-        
-    
+
+
     def postProcessAlgorithm(self,context,feedback):
         out_layer = QgsProcessingUtils.mapLayerFromString(self.out_id,context)
         if not out_layer:
@@ -585,14 +586,14 @@ class DSFLRaw(DSFLSurface):
     SURFACE_HYDRO = 'SURFACE_HYDRO'
     DISSOLVE_STEP = 'DISSOLVE_STEP'
     OUTPUT_SURFACE = 'OUTPUT_SURFACE'
-        
+
     def shortHelpString(self):
         helpStr = "Computes light flux surfacic density from raw data"
         return self.tr(helpStr)
-        
+
     def displayName(self):
         return self.tr('Light Flux Surfacic Density (from raw data)')
-        
+
     def group(self):
         return 'DSFLI'
     def groupId(self):
@@ -646,7 +647,7 @@ class DSFLRaw(DSFLSurface):
         self.initAdvancedParams(self.advancedParams)
         # Outputs
         self.initOutput(out_surf=True)
-    
+
     def processAlgorithm(self, parameters, context, feedback):
         # Parameters
         reporting_mode = self.parameterAsEnum(parameters,self.REPORTING_MODE,context)
@@ -715,8 +716,8 @@ class DSFLRaw(DSFLSurface):
                 copy_fields=copy_fields,out_layer=self.output,context=context,feedback=mf)
             mf.setCurrentStep(3)
         return { self.OUTPUT : self.output }
-        
-    
+
+
     def postProcessAlgorithm(self,context,feedback):
         out_layer = QgsProcessingUtils.mapLayerFromString(self.out_id,context)
         if not out_layer:
