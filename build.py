@@ -19,7 +19,8 @@ TO_COPY_DIRS = [
     "ui"
 ]
 
-EXCLUDE_FNAMES = ['build.py','i18n.py']
+EXCLUDE_FNAMES = ['build.py']
+
 
 def remove(path):
     print("remove {}".format(path))
@@ -28,6 +29,7 @@ def remove(path):
         shutil.rmtree(path)
     elif path.exists():
         path.unlink()
+
 
 # Nettoyage
 remove(ARCHIVE_DIR)
@@ -43,10 +45,11 @@ for d in TO_COPY_DIRS:
 for f in ARCHIVE_DIR.rglob("__pycache__"):
     print("pycache {}".format(f))
     remove(ARCHIVE_DIR / f)
-    
+
 # Suppression fichiers inutiles
 remove(ARCHIVE_DIR / "help" / "make.bat")
 remove(ARCHIVE_DIR / "ui" / "old_ui_files")
+remove(ARCHIVE_DIR / "i18n" / "i18n.py")
 
 # Copie des fichiers racine
 for f in Path(ROOT_DIR).glob("*.py"):
